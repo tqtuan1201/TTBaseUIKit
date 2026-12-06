@@ -14,7 +14,8 @@
 //  reconnects gets what it missed.
 //
 
-#if canImport(UIKit) && !os(watchOS)
+// Debug builds only: a Release app carries no sampler / screen-capture code (AC-32).
+#if canImport(UIKit) && !os(watchOS) && DEBUG
 import Foundation
 import QuartzCore
 import UIKit

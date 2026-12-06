@@ -50,7 +50,7 @@ let package = Package(
     ],
     dependencies: [
         // TTBaseUIKit
-        .package(url: "https://github.com/tuantt20/TTBaseUIKit.git", from: "2.1.0"),
+        .package(url: "https://github.com/tuantt20/TTBaseUIKit.git", from: "3.0.0"),
     ],
     targets: [
         .target(

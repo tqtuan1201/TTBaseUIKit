@@ -47,6 +47,43 @@ enum SessionCrypto {
     static func makeNonce() -> Data { randomBytes(nonceSize) }
     static func makePairingSecret() -> Data { randomBytes(secretSize) }
 
+    // MARK: Relay URL policy (§8)
+
+    /// A relay URL both sides accept: `wss://` to any host, `ws://` only to a loopback or
+    /// private-network host. Frames are signed, not encrypted, so a clear-text relay on the
+    /// internet would let anyone on the path read the logs.
+    static func isAllowedRelay(_ url: URL) -> Bool {
+        guard let scheme = url.scheme?.lowercased(), let host = url.host, !host.isEmpty else { return false }
+        switch scheme {
+        case "wss": return true
+        case "ws": return isPrivateHost(host)
+        default: return false
+        }
+    }
+
+    /// Loopback, link-local, RFC 1918 / CGNAT IPv4, ULA / link-local IPv6, `localhost` and `.local`.
+    static func isPrivateHost(_ rawHost: String) -> Bool {
+        let host = rawHost.trimmingCharacters(in: CharacterSet(charactersIn: "[]")).lowercased()
+        if host == "localhost" || host.hasSuffix(".localhost") || host.hasSuffix(".local") { return true }
+        if host.contains(":") { // IPv6
+            if host == "::1" { return true }
+            if host.hasPrefix("::ffff:") { return isPrivateHost(String(host.dropFirst(7))) }
+            guard let first = host.split(separator: ":", omittingEmptySubsequences: false).first,
+                  let word = UInt16(first, radix: 16) else { return false }
+            return word & 0xFE00 == 0xFC00 /* fc00::/7 */ || word & 0xFFC0 == 0xFE80 /* fe80::/10 */
+        }
+        let parts = host.split(separator: ".", omittingEmptySubsequences: false)
+        guard parts.count == 4 else { return false }
+        let o = parts.compactMap { UInt8($0) }
+        guard o.count == 4 else { return false }
+        switch (o[0], o[1]) {
+        case (127, _), (10, _), (192, 168), (169, 254): return true
+        case (172, 16 ... 31): return true
+        case (100, 64 ... 127): return true // CGNAT / tailnets
+        default: return false
+        }
+    }
+
     /// §8: first 16 bytes of `HMAC-SHA256(pairingSecret, "ttbdebug/v1/room")`, lowercase hex.
     static func relayRoom(pairingSecret: Data) -> String {
         let tag = mac(Data("ttbdebug/v1/room".utf8), key: SymmetricKey(data: pairingSecret))
@@ -102,11 +139,7 @@ struct PairingURI: Equatable, Sendable {
         // A code is valid for `lifetime` from when the Mac made it; a later expiry is forged.
         guard exp <= nowSec + Int64(lifetime + clockSkew) else { throw ParseError.missingField("e") }
         // Only a WebSocket URL with a host can be a relay.
-        let relay = q["r"].flatMap(URL.init(string:)).flatMap { url -> URL? in
-            guard let scheme = url.scheme?.lowercased(), scheme == "ws" || scheme == "wss",
-                  url.host?.isEmpty == false else { return nil }
-            return url
-        }
+        let relay = q["r"].flatMap(URL.init(string:)).flatMap { SessionCrypto.isAllowedRelay($0) ? $0 : nil }
         return PairingURI(macId: macId, macName: name, secret: secret, expiresAt: exp, relay: relay)
     }
 

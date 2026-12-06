@@ -43,7 +43,7 @@ Strict iOS 15+ compatibility requirements for TTBaseUIKit apps (TTBaseUIKit 3.0 
 
 | ❌ Do Not Use | ✅ Use Instead (iOS 15+) |
 |---|---|
-| `.layoutPriority()` (iOS 16+) | `.layoutPriority(Double)` — available iOS 13+ but verify |
+| `.layoutPriority(Double)` | Available since iOS 13; safe on the iOS 15 minimum, no fallback needed |
 | `.containerRelativeFrame()` (iOS 17+) | `GeometryReader` or `.frame()` |
 | `.grid(columnAlignment:)` (iOS 16+) | `LazyVGrid` or custom layout |
 | `.layout` (iOS 16+) | VStack/HStack |

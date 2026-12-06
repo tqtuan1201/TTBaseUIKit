@@ -75,6 +75,10 @@ struct ResumeTracker: Equatable, Sendable {
     private(set) var currentSessionId: UUID?
     private(set) var dataGate = SeqGate()
     private(set) var controlGate = SeqGate()
+    /// While a chunked record is half received: the `lastSeq` before its first piece. `ack`
+    /// and the next `resume` report this value, so a drop mid-record makes the device resend
+    /// every piece instead of the Mac losing the record (review LOW #9).
+    private(set) var chunkHold: UInt64?
 
     /// Types the device keeps in its ring (`data` lane) — checked by `dataGate`.
     static func isRingType(_ type: WireType) -> Bool { SendScheduler.Lane(for: type) == .data }
@@ -83,6 +87,7 @@ struct ResumeTracker: Equatable, Sendable {
 
     /// Called on `helloAck` for a control connection. Returns the `resume` to send and arms the gate.
     mutating func beginSession(_ ack: Wire.HelloAck) -> Wire.Resume {
+        settleChunkHold()
         currentSessionId = ack.sessionId
         let known = lastSeq[ack.sessionId]
         dataGate = SeqGate(maxSeqAccepted: known ?? 0)
@@ -121,8 +126,29 @@ struct ResumeTracker: Equatable, Sendable {
         return true
     }
 
+    /// A piece of a chunked record arrived but the record is not complete yet.
+    /// `before` is `currentLastSeq` read before that piece was accepted.
+    mutating func holdForChunk(before: UInt64) {
+        if chunkHold == nil { chunkHold = before }
+    }
+
+    /// The connection ended with a record half received: lower `lastSeq` to the held value so
+    /// the next `resume` asks for every piece again.
+    mutating func settleChunkHold() {
+        if let hold = chunkHold, let sid = currentSessionId, let seq = lastSeq[sid] {
+            lastSeq[sid] = min(seq, hold)
+        }
+        chunkHold = nil
+    }
+
+    /// The chunked record is complete (or the frame was not a piece).
+    mutating func releaseChunkHold() { chunkHold = nil }
+
     /// Value Mac reports in `ack` for the current session.
-    var currentLastSeq: UInt64 { currentSessionId.flatMap { lastSeq[$0] } ?? 0 }
+    var currentLastSeq: UInt64 {
+        let seq = currentSessionId.flatMap { lastSeq[$0] } ?? 0
+        return chunkHold.map { min($0, seq) } ?? seq
+    }
 }
 
 // MARK: - AckScheduler (§7.1)

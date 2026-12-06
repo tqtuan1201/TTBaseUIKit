@@ -45,7 +45,7 @@ TTBaseUIKit provides **two parallel UI stacks** that coexist in the same app:
 | Custom complex views, animations | **SwiftUI** | Full SwiftUI power + TTBaseUIKit tokens |
 | Existing UIKit codebase | **UIKit** | Gradual migration, maintain investment |
 | Complex scroll performance tuning | **UIKit** | UICollectionView with compositional layout |
-| Platform-specific (iOS 15+ only) | **SwiftUI** | No AppKit considerations |
+| iOS-only screens (no macOS/AppKit target) | **SwiftUI** | No AppKit considerations; iOS 15 is the minimum anyway |
 
 ---
 

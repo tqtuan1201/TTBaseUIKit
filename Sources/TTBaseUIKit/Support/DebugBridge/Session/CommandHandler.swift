@@ -104,8 +104,15 @@ final class CommandHandler {
     }
 }
 
+/// A weak reference that can sit in a tuple / closure.
+struct Weak<T: AnyObject> {
+    weak var value: T?
+    init(_ value: T) { self.value = value }
+}
+
 /// Routes `SessionCore.onMessage` (session queue).
 enum IncomingRouter {
+    #if DEBUG
     static func install(on core: SessionCore, commands: CommandHandler, screenshots: ScreenshotService) {
         core.onMessage = { link, message in
             switch message.type {
@@ -115,5 +122,13 @@ enum IncomingRouter {
             }
         }
     }
+    #else
+    /// Release: no screenshots (`ScreenshotService` is DEBUG-only); commands still work.
+    static func install(on core: SessionCore, commands: CommandHandler) {
+        core.onMessage = { link, message in
+            if message.type == .command { commands.handle(message, on: link) }
+        }
+    }
+    #endif
 }
 #endif

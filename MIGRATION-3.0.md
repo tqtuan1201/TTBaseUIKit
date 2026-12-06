@@ -56,7 +56,7 @@ replace them using this table.
 |---|---|
 | `TTDebugBridge.shared.start()` | `TTDebugBridge.start()` |
 | `TTDebugBridge.shared.config.isEnabled = false` | Do not call `start()` (or call `TTDebugBridge.stop()`) |
-| `TTDebugBridge.shared.config.relayHost` / `relayPort` | `TTDebugBridge.start(.init(relay: URL(string: "wss://…")))`, or let the pairing QR carry it |
+| `TTDebugBridge.shared.config.relayHost` / `relayPort` | `TTDebugBridge.start(.init(relay: URL(string: "wss://…")))`, or let the pairing QR carry it. `ws://` is accepted only for a relay on the local network. |
 | `serviceType`, `heartbeatInterval`, `reconnectMaxDelay`, `maxBufferedMessages`, `showStateNotice` | Removed. The defaults handle these. |
 | `TTDebugBridge.shared.stop()` | `TTDebugBridge.stop()` |
 | `TTDebugBridge.shared.state` | `TTDebugBridge.state` (new `State` enum, see below) |
@@ -164,6 +164,11 @@ sides do not work across versions:
   Pairing secrets now live in the Keychain. You need to pair Wi-Fi Macs again, once.
 - In Release builds, the QR scanner and camera code are compiled out. `LogViewHelper` shows
   no "Scan QR" item.
+- Performance samples and screenshots also exist only in builds with the `DEBUG` flag. If
+  you run the bridge in a custom configuration (for example "Staging"), logs and API
+  records still reach the Mac, but the Performance and Screen tabs stay empty.
+- An app in the iOS Simulator pairs with the Mac it runs on without a QR code. A real
+  device pairs automatically over USB. Wi-Fi and relay need one QR pairing.
 
 ## Checklist
 

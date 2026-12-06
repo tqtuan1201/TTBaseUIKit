@@ -579,7 +579,7 @@ let package = Package(
         ),
     ],
     dependencies: [
-        .package(url: "https://github.com/your-org/TTBaseUIKit.git", from: "2.1.0"),
+        .package(url: "https://github.com/your-org/TTBaseUIKit.git", from: "3.0.0"),
     ],
     targets: [
         .target(
@@ -601,7 +601,7 @@ If `Package.swift` exists, add TTBaseUIKit to the dependencies array:
 
 ```swift
 // Find the dependencies array and add:
-.package(url: "https://github.com/your-org/TTBaseUIKit.git", from: "2.1.0"),
+.package(url: "https://github.com/your-org/TTBaseUIKit.git", from: "3.0.0"),
 
 // Find the target dependencies and add "TTBaseUIKit":
 dependencies: ["TTBaseUIKit"],

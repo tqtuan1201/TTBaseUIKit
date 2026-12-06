@@ -232,8 +232,12 @@ final class BridgeRuntime: @unchecked Sendable {
     private var outbox: Outbox?
     /// Heartbeats of the current core (B6).
     private var emitter: HeartbeatEmitter?
-    /// CPU / RAM / FPS of the current core (B8), running while a Mac is live.
+    #if DEBUG
+    /// CPU / RAM / FPS of the current core (B8), running while a Mac is live. DEBUG-only.
     private var sampler: PerformanceSampler?
+    #else
+    private var sampler: AnyObject?
+    #endif
     /// Foreground / background. Made on main by `start()`, dropped by `stop()`.
     private var lifecycle: LifecycleObserver?
     private var _appState: Wire.AppState = .active
@@ -394,6 +398,7 @@ final class BridgeRuntime: @unchecked Sendable {
         #endif
         let appState = lock.locked { _appState }
         let beats = HeartbeatEmitter(core: core, appState: appState)
+        #if DEBUG
         let perf = PerformanceSampler(identity: core.identity)
         perf.onSample = { [weak self] in self?.submit(.perf($0)) }
         perf.onDeviceInfo = { [weak self] in self?.submit(.device($0)) }
@@ -401,9 +406,15 @@ final class BridgeRuntime: @unchecked Sendable {
         // B8: Mac → device `command` (control) and `screenshotRequest` (media).
         IncomingRouter.install(on: core, commands: CommandHandler(core: core),
                                screenshots: ScreenshotService(core: core))
+        #else
+        let perf: AnyObject? = nil
+        IncomingRouter.install(on: core, commands: CommandHandler(core: core))
+        #endif
         core.onPeersChanged = { [weak self, weak core] peers in
             beats.setActive(!peers.isEmpty)
+            #if DEBUG
             perf.setActive(!peers.isEmpty)
+            #endif
             guard let self else { return }
             self.updateState { () -> TTDebugBridge.State? in
                 guard self.core === core, self._started else { return nil }
@@ -567,11 +578,15 @@ final class BridgeRuntime: @unchecked Sendable {
     }
 
     func appStateChanged(_ state: Wire.AppState) {
-        let (beats, perf): (HeartbeatEmitter?, PerformanceSampler?) = lock.locked {
+        let (beats, perf) = lock.locked {
             _appState = state
             return (emitter, sampler)
         }
+        #if DEBUG
         perf?.setAppState(state)
+        #else
+        _ = perf
+        #endif
         guard let beats else { return }
         beats.queue.async { beats.setAppState(state) }
     }

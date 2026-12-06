@@ -41,12 +41,12 @@
       "decided": "2026-12-02"
     },
     {
-      "text": "TTBDebugPlus is a professional-grade macOS app for debugging iOS applications in real-time. View console logs, inspect network requests, export to Postman/cURL, capture remote screenshots, and monitor performance — all from your Mac.",
+      "text": "TTBDebugPlus is a professional-grade macOS app for debugging iOS applications in real-time. View console logs, inspect network requests, export to Postman/cURL, capture remote screenshots, and monitor performance \u2014 all from your Mac.",
       "reason": "AC-C5 = B (user 2026-12-02): TTBaseUIKitExample is the library's demo app, never submitted to the App Store; the text describes platform requirements (nominative use).",
       "decided": "2026-12-02"
     },
     {
-      "text": "Requires TTBaseUIKit v2.3.0+ • macOS 14+ • Bonjour (same Wi-Fi)",
+      "text": "Requires TTBaseUIKit v2.3.0+ \u2022 macOS 14+ \u2022 Bonjour (same Wi-Fi)",
       "reason": "AC-C5 = B (user 2026-12-02): TTBaseUIKitExample is the library's demo app, never submitted to the App Store; the text describes platform requirements (nominative use).",
       "decided": "2026-12-02"
     },
@@ -54,6 +54,16 @@
       "text": "Disconnects every Mac until you start the bridge again.",
       "reason": "E1 = A (user 2026-12-02): TTBaseUIKit DebugBridge is a developer tool that pairs an iPhone/iPad with the TTBDebugPlus app on the developer's Mac; 'Mac' names the product it connects to (nominative use), the screen is only shown by developers.",
       "decided": "2026-12-02"
+    }
+  ],
+  "decisions": [
+    {
+      "fingerprint": "a9bd63476659",
+      "rule": "ats-arbitrary",
+      "decision": "not-applicable",
+      "reason": "Sources/TTBaseUIKit/Info.plist is excluded from the package target (Package.swift exclude: [\"Info.plist\"]) and is not in the podspec resource_bundle, so it never reaches an app bundle; host apps keep their own ATS settings. Decided earlier (AC-C3); recorded here 2026-12-06.",
+      "by": "agent",
+      "date": "2026-12-06"
     }
   ]
 }

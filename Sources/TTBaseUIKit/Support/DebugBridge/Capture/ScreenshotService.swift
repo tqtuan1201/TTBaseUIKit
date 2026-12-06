@@ -16,7 +16,8 @@
 //  clamped to 0.1…1 (0.5 on a 3× iPhone → a 1.5× image).
 //
 
-#if canImport(UIKit) && !os(watchOS)
+// Debug builds only: a Release app carries no sampler / screen-capture code (AC-32).
+#if canImport(UIKit) && !os(watchOS) && DEBUG
 import Foundation
 import ImageIO
 import os
@@ -142,11 +143,5 @@ final class ScreenshotService {
         guard CGImageDestinationFinalize(dest) else { return nil }
         return data as Data
     }
-}
-
-/// A weak reference that can sit in a tuple / closure.
-struct Weak<T: AnyObject> {
-    weak var value: T?
-    init(_ value: T) { self.value = value }
 }
 #endif

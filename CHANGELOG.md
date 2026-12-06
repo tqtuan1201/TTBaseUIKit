@@ -56,6 +56,17 @@ changes. See [MIGRATION-3.0.md](MIGRATION-3.0.md) for the step-by-step guide.
   `LogViewHelper` has no "Scan QR" menu item and the binary does not link `AVCapture`.
 - The bridge starts only when your app calls `TTDebugBridge.start()`. Wrap that call in
   `#if DEBUG`.
+- **Performance samples and screenshots exist only in DEBUG builds.** In a build without the
+  `DEBUG` flag (Release, or a custom "Staging" configuration), the bridge still sends logs
+  and API records, but no CPU/memory/FPS samples and no screenshots.
+- **Relay URLs:** `wss://` works for any host. `ws://` works only for a relay on the same
+  machine or the local network (`localhost`, `*.local`, 10/8, 172.16/12, 192.168/16,
+  169.254/16, 100.64/10, IPv6 ULA and link-local). Wire v1 frames are signed but not
+  encrypted, so a public relay must use TLS. A pairing QR with a public `ws://` relay is
+  rejected.
+- **Simulator pairs on its own.** An app in the iOS Simulator reaches the Mac over
+  loopback, and the Mac accepts it without a QR code. Only the same Mac can reach that
+  port, so this is not a remote entry point. Wi-Fi and relay still need a QR pairing.
 - `QRScannerView` and `TTBaseDebugKit` moved to `Support/DebugBridge/UI/`. Their public
   names did not change.
 

@@ -48,10 +48,8 @@ final class RemotePaths {
         return Plan(lan: lan, relays: relays)
     }
 
-    static func isRelayURL(_ url: URL) -> Bool {
-        guard let scheme = url.scheme?.lowercased(), url.host?.isEmpty == false else { return false }
-        return scheme == "ws" || scheme == "wss"
-    }
+    /// `wss://` anywhere, `ws://` only on loopback / a private network (`SessionCrypto.isAllowedRelay`).
+    static func isRelayURL(_ url: URL) -> Bool { SessionCrypto.isAllowedRelay(url) }
 
     static func txtRecord(deviceId: UUID) -> NWTXTRecord {
         NWTXTRecord(["did": deviceId.uuidString, "v": "1"])
