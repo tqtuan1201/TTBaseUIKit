@@ -22,7 +22,7 @@ Scaffold an entire MVVM feature module with all required files.
 5. **Generate ViewModel**: Business logic, API calls, closure callbacks
 6. **Generate ViewController**: BaseUIViewController with TTBaseUIKit components
 7. **Verify Checklist**:
-   - ✅ **iOS 14+ APIs only** — no iOS 15+/16+/17+ APIs
+   - ✅ **iOS 15+ APIs only** — no iOS 16+/17+ APIs without `@available`
    - ✅ All TTBaseUIKit components (no raw UIKit)
    - ✅ `[weak self]` everywhere
    - ✅ Constraint chain `.done()`

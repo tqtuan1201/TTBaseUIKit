@@ -1,0 +1,20 @@
+{
+  "context": {
+    "key": "none",
+    "link": "usb"
+  },
+  "description": "last chunk; concatenated data of 31+32 = {\"a\":1}",
+  "encodeExact": true,
+  "expect": "ok",
+  "frame": {
+    "chunk": {
+      "chunkId": 7,
+      "index": 1
+    },
+    "flags": 24,
+    "payloadHex": "317d",
+    "seq": 401,
+    "type": 17
+  },
+  "name": "32-chunk-1-last"
+}

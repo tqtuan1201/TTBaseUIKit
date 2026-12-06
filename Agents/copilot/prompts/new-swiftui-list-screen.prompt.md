@@ -87,7 +87,7 @@ class {Name}ListViewModel: ObservableObject {
 ```
 
 ## Rules
-- **iOS 14+ APIs only** — no `.task{}`, `NavigationStack`, `#Preview`, `.foregroundStyle()`, or any iOS 15+/16+/17+ API
+- **iOS 15+ APIs only** — no `NavigationStack`, `#Preview`, `@Observable`, or any iOS 16+/17+ API without `@available`
 - Use `TTBaseSUIScroll` + `TTBaseSUILazyVStack` for long lists
 - Use `ForEach` with model's `id` property
 - Apply `.skeleton(active: viewModel.isLoading)` for loading state

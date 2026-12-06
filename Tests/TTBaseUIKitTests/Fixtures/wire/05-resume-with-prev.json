@@ -1,0 +1,23 @@
+{
+  "context": {
+    "key": "session",
+    "link": "usb"
+  },
+  "description": "resume carrying previous-run progress",
+  "encodeExact": true,
+  "expect": "ok",
+  "frame": {
+    "flags": 2,
+    "payloadJson": {
+      "lastSeqReceived": 18201,
+      "prev": {
+        "lastSeqReceived": 930,
+        "sessionId": "9F2C0000-0000-4000-8000-0000000000A0"
+      },
+      "sessionId": "9F2C0000-0000-4000-8000-0000000000A1"
+    },
+    "seq": 1,
+    "type": 3
+  },
+  "name": "05-resume-with-prev"
+}

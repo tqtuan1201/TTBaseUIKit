@@ -83,7 +83,7 @@ Subtract points:
 - Reuse existing components, services, coordinators, view models, routing, localization, tokens, naming, folder structure, and dependency injection style.
 - Evaluate implementation options across business value, architecture, UI/UX, performance, scalability, maintainability, security, testing, and operations before recommending a solution for non-trivial feature/update/bug work.
 - Do not invent a new architecture or replace a project convention without explicit user confirmation.
-- Do not generate code that violates TTBaseUIKit, TTViewCodable, TTBaseSUI, SUIBaseView, TTBaseNavigationLink, iOS 14, localization, or verification rules.
+- Do not generate code that violates TTBaseUIKit, TTViewCodable, TTBaseSUI, SUIBaseView, TTBaseNavigationLink, iOS 15, localization, or verification rules.
 - Large refactors, migrations, navigation changes, and business logic changes require a scoped impact summary before editing files.
 
 ## Multilingual Requirement Parsing

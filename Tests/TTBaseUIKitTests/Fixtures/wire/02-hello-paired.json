@@ -1,0 +1,23 @@
+{
+  "context": {
+    "key": "paired",
+    "link": "usb"
+  },
+  "description": "hello signed with pairingSecret",
+  "encodeExact": true,
+  "expect": "ok",
+  "frame": {
+    "flags": 2,
+    "payloadJson": {
+      "channel": "control",
+      "macId": "11111111-2222-3333-4444-555555555555",
+      "macName": "Dev-MacBook-Pro",
+      "nonceM": "oKGio6SlpqeoqaqrrK2urw==",
+      "protoVer": 1,
+      "ts": 1796196754413
+    },
+    "seq": 0,
+    "type": 1
+  },
+  "name": "02-hello-paired"
+}

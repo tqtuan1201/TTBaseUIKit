@@ -72,7 +72,7 @@ let forceSync = false
 
 ### Platform-Specific Workarounds
 ```swift
-// iOS 14: .glassEffect() not available, fall back to solid background
+// iOS 15: .glassEffect() not available, fall back to solid background
 #if canImport(UIKit)
 self.background(Color.white.opacity(0.85))
 #endif

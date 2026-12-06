@@ -1,6 +1,6 @@
 ---
 name: "ttb-skill-uikit"
-description: "UIKit full-stack development: screen, list, form, cell, customview, api, coordinator, viewmodel. Built on TTBaseUIKit + TTViewCodable + MVVM-C. iOS 14+."
+description: "UIKit full-stack development: screen, list, form, cell, customview, api, coordinator, viewmodel. Built on TTBaseUIKit + TTViewCodable + MVVM-C. iOS 15+."
 version: "2.3.0"
 date_updated: "2026-05-30"
 risk: "safe"
@@ -12,7 +12,7 @@ tags: ["uikit", "ttviewcodable", "mvvm-c", "api", "screen", "list", "form", "cel
 # ttb-skill-uikit
 
 > UIKit development skill set for TTBaseUIKit apps.
-> TTViewCodable | MVVM-C | TTBaseUIKit Components | iOS 14+
+> TTViewCodable | MVVM-C | TTBaseUIKit Components | iOS 15+
 
 ## Mandatory Preflight Execution Gate
 
@@ -94,7 +94,7 @@ ViewController (TTViewCodable)
 1. Identify which skill to use based on the component type
 2. Ask clarifying questions (name, components, data source, navigation)
 3. Generate code following the pattern
-4. Verify: iOS 14+ API, TTBaseUIKit components, `[weak self]`, tokens, `.done()`
+4. Verify: iOS 15+ API, TTBaseUIKit components, `[weak self]`, tokens, `.done()`
 5. Generate plan file
 
 ## Core Patterns
@@ -164,7 +164,7 @@ class MyCoordinator: TTCoordinator {
 
 ## 11 Iron Laws (UIKit)
 
-1. **iOS 14+ ONLY** — no `UIButtonConfiguration`, `UISheetPresentationController`
+1. **iOS 15+ ONLY** — no `UIContentUnavailableConfiguration` or other iOS 16+/17+ APIs without `@available`
 2. **TTBaseUIKit COMPONENTS** — no raw `UILabel`, `UIButton`, etc.
 3. **TTViewCodable MVVM** — implement all 6 protocol methods
 4. **MVVM SEPARATION** — ViewModel never imports UIKit
@@ -267,7 +267,7 @@ lbl.setTextString(...)        // → lbl.setText(...)
 - `ttb-skill-shared/rules/ttb-rule-memory-leaks.md` — Memory leak detection
 - `ttb-skill-shared/refs/ttb-ref-ttbaseuikit.md` — API quick reference
 - `ttb-skill-shared/refs/ttb-ref-config-tokens.md` — Color/size/font tokens
-- `ttb-skill-shared/refs/ttb-ref-ios14-compatibility.md` — iOS 14 API guide
+- `ttb-skill-shared/refs/ttb-ref-ios14-compatibility.md` — iOS 15 API guide
 - `ttb-skill-shared/phases/` — Feature research, spec, implementation, code review
 
 ---

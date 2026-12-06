@@ -1,5 +1,5 @@
 ---
-description: "Scaffold a native SwiftUI screen using standard SwiftUI primitives with TTBaseUIKit tokens. Fallback only when TTBaseSUI has no equivalent. Supports English and Vietnamese prompt intents. iOS 14+."
+description: "Scaffold a native SwiftUI screen using standard SwiftUI primitives with TTBaseUIKit tokens. Fallback only when TTBaseSUI has no equivalent. Supports English and Vietnamese prompt intents. iOS 15+."
 ---
 
 # ttb-skill-native-screen - Native SwiftUI Screen Builder
@@ -138,12 +138,11 @@ TTFont.SUB_SUB_TITLE_H
 2. Use native `Text`, `Button`, `VStack`, `HStack`, `ZStack`, `ScrollView`, `GeometryReader`, `Canvas`, or shape APIs only when TTBaseSUI cannot satisfy the requirement.
 3. Use TTBaseUIKit tokens for colors, spacing, corner radius, and fonts.
 4. Prefer chainable TTBaseUIKit extensions where they do not conflict with native layout.
-5. iOS 14-compatible APIs only:
-   - Use `foregroundColor`, not `foregroundStyle`.
+5. iOS 15-compatible APIs only (no iOS 16+/17+ without `@available`):
    - Use `clipShape(RoundedRectangle(cornerRadius:))`, not `.clipShape(.rect())`.
    - Use `ScrollView(showsIndicators:)`, not `.scrollIndicators`.
    - Use `PreviewProvider`, not `#Preview`.
-   - Use `.onAppear`, not `.task`.
+   - Use `.task` (or `.onAppear`) for async loading.
    - Use `ObservableObject` and `@Published`, not `@Observable`.
 6. Use `Button` for tappable controls; do not substitute `onTapGesture` for buttons.
 7. Keep tap targets at least 44 x 44 points.

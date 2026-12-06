@@ -1,0 +1,16 @@
+{
+  "context": {
+    "key": "none",
+    "link": "usb"
+  },
+  "description": "media frame: id + w/h + tiny JPEG, never compressed",
+  "encodeExact": true,
+  "expect": "ok",
+  "frame": {
+    "flags": 0,
+    "payloadHex": "c0ffee000000400080000000000000030186034cffd8ffe000104a46494600ffd9",
+    "seq": 1,
+    "type": 49
+  },
+  "name": "20-screenshotChunk"
+}

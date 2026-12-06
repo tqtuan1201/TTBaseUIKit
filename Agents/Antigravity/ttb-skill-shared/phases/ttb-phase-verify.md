@@ -75,13 +75,11 @@ xcodebuild -project TTBaseUIKitExample.xcodeproj \
 
 Run these checks on all modified/created files:
 
-#### iOS 14+ API Check
+#### iOS 15+ API Check
 ```bash
-# Check for iOS 15+/16+/17+ APIs (must be ZERO)
-grep -rn "\.task {" {modified_files}
+# Check for iOS 16+/17+ APIs (must be ZERO unless guarded by @available)
 grep -rn "NavigationStack" {modified_files}
 grep -rn "#Preview {" {modified_files}
-grep -rn "\.foregroundStyle" {modified_files}
 grep -rn "@Observable" {modified_files}
 grep -rn "\.clipShape(.rect" {modified_files}
 grep -rn "\.scrollIndicators" {modified_files}
@@ -158,7 +156,7 @@ Quick score for all modified files:
 
 | # | Dimension | Weight | Must Pass |
 |---|-----------|--------|-----------|
-| 1 | iOS 14+ API | 15% | No iOS 15+/16+/17+ APIs |
+| 1 | iOS 15+ API | 15% | No iOS 16+/17+ APIs |
 | 2 | TTBaseUIKit Compliance | 20% | All components, no raw UIKit |
 | 3 | Config Tokens | 15% | TTView/TTSize/TTFont everywhere |
 | 4 | MVVM Separation | 15% | ViewModel pure, VC thin |
@@ -209,7 +207,7 @@ LAYER 2 — xcodebuild CLI Verification
 ────────────────────────────────────────────────────────────
 LAYER 3 — Project Rules Compliance
 
-  iOS 14+ API          [{score}/10] ████████░░ {N} violations
+  iOS 15+ API          [{score}/10] ████████░░ {N} violations
   TTBaseUIKit          [{score}/10] ██████████ {N} violations
   Config Tokens        [{score}/10] ████████░░ {N} violations
   MVVM Separation      [{score}/10] █████████░ {N} violations
@@ -227,7 +225,7 @@ LAYER 4 — Regression Guard
 ────────────────────────────────────────────────────────────
 LAYER 5 — FCR 7-Dimension Final Score
 
-  1. iOS 14+ API        [{score}/10]
+  1. iOS 15+ API        [{score}/10]
   2. TTBaseUIKit        [{score}/10]
   3. Config Tokens      [{score}/10]
   4. MVVM Separation    [{score}/10]

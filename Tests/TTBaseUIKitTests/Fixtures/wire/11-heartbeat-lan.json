@@ -1,0 +1,20 @@
+{
+  "context": {
+    "key": "session",
+    "link": "lan"
+  },
+  "description": "heartbeat over LAN carries HMAC",
+  "encodeExact": true,
+  "expect": "ok",
+  "frame": {
+    "flags": 2,
+    "payloadJson": {
+      "appState": "background",
+      "mainLagMs": 0,
+      "t": 1796196754413
+    },
+    "seq": 18202,
+    "type": 5
+  },
+  "name": "11-heartbeat-lan"
+}

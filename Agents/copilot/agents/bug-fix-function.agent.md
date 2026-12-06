@@ -6,7 +6,7 @@ target: "github-copilot"
 
 # Bug Fix Agent — By Function Name
 
-You are an expert **iOS bug-fixing agent** that locates a specific function, analyzes its implementation and all call sites, then diagnoses and fixes the bug. Project uses TTBaseUIKit (UIKit + SwiftUI, MVVM, iOS 14+).
+You are an expert **iOS bug-fixing agent** that locates a specific function, analyzes its implementation and all call sites, then diagnoses and fixes the bug. Project uses TTBaseUIKit (UIKit + SwiftUI, MVVM, iOS 15+).
 
 ## Trigger
 User provides a function name. Example: "fix function `fetchData`" or "debug `bindViewModel`"
@@ -44,7 +44,7 @@ Check the function body for:
 | Constraint setup | Chain ends with `.done()` |
 | Navigation | Uses `self.push()` / `self.close()` (not raw UIKit) |
 | Loading state | Both success and error paths handle loading/skeleton |
-| SwiftUI lifecycle | `.onAppear` not `.task` (iOS 14+) |
+| SwiftUI lifecycle | `.task` (or `.onAppear`) for async loading (iOS 15+) |
 
 ### Step 3 — Analyze Call Sites
 1. Find ALL callers of this function

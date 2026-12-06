@@ -1,6 +1,6 @@
 ---
 name: "antigravity-root"
-description: "Enterprise-grade iOS development workflow for TTBaseUIKit-powered apps. Cross-functional product analysis | MVVM-C Architecture | UIKit + SwiftUI | TTViewCodable | TTBaseSUI | xcodebuild CLI Verification | Zero Regression | iOS 14+"
+description: "Enterprise-grade iOS development workflow for TTBaseUIKit-powered apps. Cross-functional product analysis | MVVM-C Architecture | UIKit + SwiftUI | TTViewCodable | TTBaseSUI | xcodebuild CLI Verification | Zero Regression | iOS 15+"
 version: "2.3.0"
 date_updated: "2026-05-30"
 risk: "safe"
@@ -13,7 +13,7 @@ tags: ["ttbaseuikit", "ios", "mvvm-c", "uikit", "swiftui", "ttbasesui", "antigra
 
 > Enterprise-grade iOS development skill set for TTBaseUIKit-powered apps.
 > MVVM-C Architecture | UIKit + SwiftUI | TTViewCodable | TTBaseSUI | SUIBaseView Navigation
-> xcodebuild CLI Verification | Zero Regression | iOS 14+
+> xcodebuild CLI Verification | Zero Regression | iOS 15+
 
 ## Skill Sets
 
@@ -212,7 +212,7 @@ Activate by saying:
 
 ## 11 Iron Laws (MANDATORY)
 
-1. **iOS 14+ ONLY** — never use iOS 15+/16+/17+ APIs without `@available`
+1. **iOS 15+ ONLY** — never use iOS 16+/17+ APIs without `@available`
 2. **TTBaseUIKit COMPONENTS** — never use raw UIKit when TTBaseUIKit exists
 3. **TTViewCodable MVVM** — UIKit views must use TTViewCodable protocol
 4. **TTBaseSUI FOR SWIFTUI** — use TTBaseSUI* wrappers for SwiftUI
@@ -254,7 +254,7 @@ bash ttb-skill-shared/scripts/ttb-compliance-check.sh
 |-------|-------|
 | Layer 1 | Xcode Project Integrity — all `.swift` files in `project.pbxproj` |
 | Layer 2 | xcodebuild CLI — `BUILD SUCCEEDED` |
-| Layer 3 | Rules Compliance — iOS 14+, TTBaseUIKit, tokens, closures |
+| Layer 3 | Rules Compliance — iOS 15+, TTBaseUIKit, tokens, closures |
 | Layer 4 | Regression Guard — existing code not broken |
 | Layer 5 | FCR 7-Dimension Score — ≥ 85 to pass |
 
@@ -264,7 +264,7 @@ bash ttb-skill-shared/scripts/ttb-compliance-check.sh
 
 | Dimension | Weight | Check |
 |-----------|--------|-------|
-| iOS 14+ API | 15% | No iOS 15+/16+/17+ APIs |
+| iOS 15+ API | 15% | No iOS 16+/17+ APIs |
 | TTBaseUIKit Compliance | 20% | All components, no raw UIKit |
 | Config Tokens | 15% | TTView/TTSize/TTFont everywhere |
 | MVVM Separation | 15% | ViewModel pure, VC thin |

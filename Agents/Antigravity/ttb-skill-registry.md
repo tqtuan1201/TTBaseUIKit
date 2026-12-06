@@ -111,7 +111,7 @@ For feature updates, new feature development, and bug fixes, every command must 
 | Marker | `ttb-skill-shared/fragments/ttb-marker.frag.md` | `always` | Generated file header |
 | Rules | `ttb-skill-shared/rules/*.md` | `domain` | Coding standards, anti-patterns, memory leaks, comments |
 | Phases | `ttb-skill-shared/phases/*.md` | `domain` | Research/spec/implementation/review/verify |
-| References | `ttb-skill-shared/refs/*.md` | `on-demand` | TTBaseUIKit, TTBaseSUI, tokens, iOS 14, navigation, performance |
+| References | `ttb-skill-shared/refs/*.md` | `on-demand` | TTBaseUIKit, TTBaseSUI, tokens, iOS 15, navigation, performance |
 | Scripts | `ttb-skill-shared/scripts/*.sh` | `on-demand` | Precheck, compliance, xcodebuild verification |
 | Templates | `ttb-skill-shared/templates/*` | `on-demand` | New skill and prompt templates |
 

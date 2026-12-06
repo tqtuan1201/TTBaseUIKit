@@ -8,7 +8,7 @@ Scaffold a SwiftUI screen following TTBaseUIKit conventions.
 
 ## Rules
 
-- **iOS 14+ APIs only** — no `.task{}`, `NavigationStack`, `#Preview`, `.foregroundStyle()`, or any iOS 15+/16+/17+ API
+- **iOS 15+ APIs only** — no `NavigationStack`, `#Preview`, `@Observable`, or any iOS 16+/17+ API without `@available`
 - Wrap screen in `SUIBaseView` (NOT NavigationView directly)
 - All components: `TTBaseSUIText`, `TTBaseSUIButton`, `TTBaseSUIVStack`, etc.
 - Never use: `Text()`, `Button()`, `VStack {}`, `Spacer()` — use TTBaseSUI equivalents
@@ -16,7 +16,7 @@ Scaffold a SwiftUI screen following TTBaseUIKit conventions.
 - View modifiers: `.bg()`, `.corner()`, `.pAll()`, `.baseShadow()` — NOT raw SwiftUI modifiers
 - Localization: `XTextU("Key")` for nav titles, `XText("Key")` for content
 - Use `PreviewProvider`, NOT `#Preview`
-- Use `.onAppear { }` for lifecycle, NOT `.task { }`
+- Use `.onAppear { }` for lifecycle; prefer `.task { }` for async loading (cancels automatically)
 
 ## Localization Auto-Generation (MANDATORY)
 When generating code with `XText("key")` or `XTextU("key")`:

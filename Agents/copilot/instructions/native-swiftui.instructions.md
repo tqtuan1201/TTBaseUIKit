@@ -2,9 +2,9 @@
 applyTo: "**/NativeUI/**/*.swift,**/CustomViews/**/*.swift"
 ---
 
-# Native SwiftUI Rules — Standard SwiftUI + Design Tokens (iOS 14+)
+# Native SwiftUI Rules — Standard SwiftUI + Design Tokens (iOS 15+)
 
-These rules apply to **native SwiftUI** files that use standard SwiftUI components with TTBaseUIKit design tokens. These files do NOT use TTBaseSUI* wrapper components. Rules adapted from swiftui-pro best practices for iOS 14+ target.
+These rules apply to **native SwiftUI** files that use standard SwiftUI components with TTBaseUIKit design tokens. These files do NOT use TTBaseSUI* wrapper components. Rules adapted from swiftui-pro best practices for iOS 15+ target.
 
 ## Screen Navigation
 - Use `SUIBaseView` for screen-level navigation wrapper (NOT `NavigationView` directly)
@@ -35,20 +35,17 @@ XFont.TITLE_H          // 14pt
 XFont.SUB_TITLE_H      // 12pt
 ```
 
-## SwiftUI API — iOS 14+ Compatible (mandatory)
+## SwiftUI API — iOS 15+ Compatible (mandatory)
 ```swift
-// ✅ Use (iOS 14+)                    // ❌ Avoid (higher iOS)
-.foregroundColor(.red)              // .foregroundStyle(.red) → iOS 15+
+// ✅ Use (iOS 15+)                    // ❌ Avoid (higher iOS)
 .clipShape(RoundedRectangle(cornerRadius: 8)) // .clipShape(.rect()) → iOS 16+
 SUIBaseView { }                     // NavigationStack { } → iOS 16+
 NavigationLink(destination:)        // navigationDestination(for:) → iOS 16+
 ScrollView(showsIndicators: false)  // .scrollIndicators(.hidden) → iOS 16+
 PreviewProvider                     // #Preview { } → iOS 17+
-.navigationBarLeading               // .topBarLeading → iOS 15+
-.navigationBarTrailing              // .topBarTrailing → iOS 15+
-.onAppear { Task { await ... } }   // .task { } → iOS 15+
+.navigationBarLeading               // .topBarLeading → iOS 17+
+.navigationBarTrailing              // .topBarTrailing → iOS 17+
 .animation(.x, value: y)           // .animation(.x) → deprecated
-overlay(content)                    // overlay { content } → iOS 15+
 ObservableObject + @Published       // @Observable → iOS 17+
 onChange(of:) { newValue in }       // onChange (0-param) → iOS 17+
 GeometryReader                      // containerRelativeFrame → iOS 17+
@@ -67,7 +64,7 @@ GeometryReader                      // containerRelativeFrame → iOS 17+
 ## Data Flow
 - `@State` must be `private`
 - Avoid `Binding(get:set:)` — use `onChange()` instead
-- `.onAppear { Task { await ... } }` for async work (`.task {}` requires iOS 15+)
+- `.task { await ... }` for async work (cancels automatically; `.onAppear { Task { } }` also OK)
 - `@StateObject` for owned data, `@ObservedObject` for injected
 - Structs conform to `Identifiable`
 

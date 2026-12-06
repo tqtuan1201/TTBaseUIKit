@@ -1,0 +1,22 @@
+{
+  "context": {
+    "key": "none",
+    "link": "usb"
+  },
+  "description": "perf metrics with fractional cpu",
+  "encodeExact": true,
+  "expect": "ok",
+  "frame": {
+    "flags": 0,
+    "payloadJson": {
+      "cpu": 12.5,
+      "fps": 60,
+      "memMB": 184,
+      "threads": 23,
+      "ts": 1796196754413
+    },
+    "seq": 303,
+    "type": 18
+  },
+  "name": "15-perfMetrics"
+}

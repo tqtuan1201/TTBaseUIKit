@@ -6,7 +6,7 @@ date_updated: "YYYY-MM-DD"
 risk: "safe"
 source: "internal"
 loadLevel: "domain"  # always | domain | on-demand
-tags: ["ios", "swift", "ios14", "routing"]
+tags: ["ios", "swift", "ios15", "routing"]
 ---
 
 # ttb-skill-{name}

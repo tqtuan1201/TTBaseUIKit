@@ -249,7 +249,7 @@ Button { action() } label: {
 .buttonStyle(.plain)
 ```
 
-## iOS 14+ Color Conversion
+## iOS 15+ Color Conversion
 
 ```swift
 // UIColor from TTBaseUIKit → SwiftUI Color

@@ -1,0 +1,16 @@
+{
+  "context": {
+    "key": "session",
+    "link": "usb"
+  },
+  "description": "ack lastSeq=18201 (varint payload)",
+  "encodeExact": true,
+  "expect": "ok",
+  "frame": {
+    "flags": 2,
+    "payloadHex": "998e01",
+    "seq": 2,
+    "type": 4
+  },
+  "name": "06-ack"
+}

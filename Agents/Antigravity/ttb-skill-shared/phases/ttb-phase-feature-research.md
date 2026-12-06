@@ -37,7 +37,7 @@ This phase owns the first pass of `fragments/ttb-preflight-execution-gate.frag.m
 - Review `ttb-ref-ttbaseuikit.md` for UIKit components
 - Review `ttb-ref-ttbasesui.md` for SwiftUI components
 - Review `ttb-ref-config-tokens.md` for design tokens
-- Review `ttb-ref-ios14-compatibility.md` for API limits
+- Review `ttb-ref-ios14-compatibility.md` for API limits (iOS 15+)
 - Review `ttb-ref-navigation.md` for navigation patterns
 
 ### 4. Assess Complexity
@@ -70,7 +70,7 @@ This phase owns the first pass of `fragments/ttb-preflight-execution-gate.frag.m
 ### Classification
 - Type: UIKit / SwiftUI (TTBaseSUI) / Native SwiftUI / Hybrid
 - Complexity: LOW / MEDIUM / HIGH
-- Platform: iOS 14+
+- Platform: iOS 15+
 
 ### Existing Code References
 - Related VCs/Screens: [list]
@@ -81,7 +81,7 @@ This phase owns the first pass of `fragments/ttb-preflight-execution-gate.frag.m
 ### Risk Assessment
 - Dependency: [what it depends on]
 - Blocking: [any blockers]
-- Compatibility: [iOS 14+ assessment]
+- Compatibility: [iOS 15+ assessment]
 
 ### Recommendation
 [PROCEED / CLARIFY / REJECT] with reason

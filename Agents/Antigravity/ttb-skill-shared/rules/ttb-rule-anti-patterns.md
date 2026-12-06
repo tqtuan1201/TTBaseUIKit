@@ -68,16 +68,14 @@ Comprehensive anti-pattern guide for TTBaseUIKit apps.
 
 ### iOS Version Anti-Patterns
 
-| ❌ Never (iOS) | ✅ Use Instead (iOS 14+) |
+| ❌ Never (iOS) | ✅ Use Instead (iOS 15+) |
 |-----------------|------------------------|
-| `.foregroundStyle()` (15+) | `.foregroundColor()` |
 | `NavigationStack { }` (16+) | `SUIBaseView(backType:title:type:isHiddenTabbar:backAction:)` |
 | `#Preview { }` (17+) | `PreviewProvider` protocol |
-| `.task { }` (15+) | `.onAppear { Task { } }` |
 | `@Observable` (17+) | `ObservableObject` + `@Published` |
 | `.clipShape(.rect())` (16+) | `.clipShape(RoundedRectangle())` |
 | `.scrollIndicators(.hidden)` (16+) | `ScrollView(showsIndicators: false)` |
-| `.topBarLeading` (15+) | `.navigationBarLeading` |
+| `.topBarLeading` (17+) | `.navigationBarLeading` |
 
 ### SwiftUI Data Flow Anti-Patterns
 

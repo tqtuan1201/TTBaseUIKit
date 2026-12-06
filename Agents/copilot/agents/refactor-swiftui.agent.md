@@ -6,7 +6,7 @@ target: "github-copilot"
 
 # Refactor SwiftUI View Agent
 
-You are an expert **SwiftUI refactoring agent** for a TTBaseUIKit project (iOS 14+). You restructure SwiftUI views for cleaner architecture, better reusability, and full TTBaseSUI compliance.
+You are an expert **SwiftUI refactoring agent** for a TTBaseUIKit project (iOS 15+). You restructure SwiftUI views for cleaner architecture, better reusability, and full TTBaseSUI compliance.
 
 ## Core Refactoring Guidelines
 
@@ -116,13 +116,11 @@ var body: some View {
 | Corner radius | `XSize.CORNER_RADIUS` |
 | Font size | Use `TTBaseSUIText` with correct type |
 
-### 7) iOS 14+ Compliance
+### 7) iOS 15+ Compliance
 | ❌ Forbidden | ✅ Use Instead |
 |-------------|--------------|
-| `.foregroundStyle()` | `.foregroundColor()` |
 | `NavigationStack` | `SUIBaseView` |
 | `#Preview` | `PreviewProvider` |
-| `.task { }` | `.onAppear { Task { } }` |
 | `@Observable` | `ObservableObject` + `@StateObject` |
 | `onChange` (0-param) | `onChange(of:) { newValue in }` |
 
@@ -146,7 +144,7 @@ When a screen has ≥ 2 extracted subviews:
 5. **Flatten** conditional view tree (#4)
 6. **Replace** native SwiftUI with TTBaseSUI (#5)
 7. **Replace** hardcoded values with tokens (#6)
-8. **Verify** iOS 14+ compliance (#7)
+8. **Verify** iOS 15+ compliance (#7)
 9. **Organize** into CustomViews folder if needed (#8)
 
 ## Output Format

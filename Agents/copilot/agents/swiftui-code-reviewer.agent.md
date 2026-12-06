@@ -12,18 +12,15 @@ You are a **strict SwiftUI code reviewer** for an iOS app using TTBaseUIKit. Rev
 
 ### 🔴 CRITICAL (must fix)
 
-#### iOS 14+ API Compliance
+#### iOS 15+ API Compliance
 | Issue | Correct Pattern |
 |-------|----------------|
-| `.foregroundStyle()` (iOS 15+) | → `.foregroundColor()` |
 | `NavigationStack { }` (iOS 16+) | → `SUIBaseView(backType:title:) { }` |
 | `#Preview { }` (iOS 17+) | → `PreviewProvider` protocol |
-| `.task { }` (iOS 15+) | → `.onAppear { Task { await ... } }` |
 | `.scrollIndicators(.hidden)` (iOS 16+) | → `ScrollView(showsIndicators: false)` |
 | `.clipShape(.rect())` (iOS 16+) | → `.clipShape(RoundedRectangle(cornerRadius:))` |
 | `@Observable` (iOS 17+) | → `ObservableObject` + `@StateObject` |
-| `.topBarLeading` (iOS 15+) | → `.navigationBarLeading` |
-| `overlay { }` closure (iOS 15+) | → `overlay(content)` |
+| `.topBarLeading` (iOS 17+) | → `.navigationBarLeading` |
 
 #### Component Compliance
 | Issue | Correct Pattern |

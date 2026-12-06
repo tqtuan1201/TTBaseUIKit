@@ -1,0 +1,22 @@
+{
+  "context": {
+    "key": "none",
+    "link": "usb"
+  },
+  "description": "payload cut short",
+  "encodeExact": false,
+  "expect": {
+    "error": "lengthMismatch"
+  },
+  "frame": {
+    "flags": 0,
+    "payloadJson": {
+      "appState": "active",
+      "mainLagMs": 0,
+      "t": 1796196754413
+    },
+    "seq": 7,
+    "type": 5
+  },
+  "name": "95-truncated"
+}

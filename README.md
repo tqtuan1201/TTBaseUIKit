@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/tqtuan1201/TTBaseUIKit/releases"><img src="https://img.shields.io/badge/version-2.3.0-blue.svg" alt="Version"></a>
+  <a href="https://github.com/tqtuan1201/TTBaseUIKit/releases"><img src="https://img.shields.io/badge/version-3.0.0-blue.svg" alt="Version"></a>
   <a href="https://swift.org"><img src="https://img.shields.io/badge/Swift-5.0+-orange.svg" alt="Swift"></a>
   <a href="https://developer.apple.com/ios/"><img src="https://img.shields.io/badge/iOS-14%2B-green.svg" alt="iOS"></a>
   <a href="https://github.com/tqtuan1201/TTBaseUIKit/blob/master/LICENSE"><img src="https://img.shields.io/badge/license-MIT-lightgrey.svg" alt="License"></a>
@@ -58,7 +58,7 @@ Production-ready programmatic views with **zero Storyboard/XIB** dependency:
 - Programmatic Auto Layout helpers — chainable, clean constraint syntax
 
 ### 🎨 SwiftUI Modernity (v2.3.0+)
-Full SwiftUI support targeting iOS 14+:
+Full SwiftUI support targeting iOS 15+:
 - `BaseSUIView`, `BaseSUIText`, `BaseSUIButton`, `BaseSUIImage`
 - `BaseSUIList`, `BaseSUIGroup`, `BaseSUITabView`, `BaseSUINavLink`
 - `BaseSUISlider`, `BaseSUIToggle`, `BaseSUITextField`, `BaseSUIProgress`
@@ -89,7 +89,7 @@ LogViewHelper.share.config(
 
 A **professional-grade native macOS app** for debugging iOS applications in real-time. Built entirely with SwiftUI.
 
-> ⚠️ **Requires TTBaseUIKit `v2.3.0` or later.** The DebugBridge SDK is included from version 2.3.0+.
+> ⚠️ **Requires TTBaseUIKit `v3.0.0` or later (iOS 15+).** DebugKit 2.0 uses the new Wire v1 protocol and does not talk to SDK 2.x.
 
 | Feature | Description |
 |---------|-------------|
@@ -98,9 +98,9 @@ A **professional-grade native macOS app** for debugging iOS applications in real
 | 📱 Device Control | Remote screenshot, dark mode toggle, app lifecycle management |
 | 📊 Performance Monitor | CPU, Memory, FPS charts, bandwidth monitoring, API analytics |
 | 💬 Feedback Reporter | Structured bug reports with annotated screenshots |
-| 📤 Export & Share | Postman Collection v2.1, cURL, session files (.ttbdebug) |
+| 📤 Export & Share | HAR, Postman Collection v2.1, cURL, session files (.ttbsession) |
 
-**Architecture:** iOS ↔ Bonjour (mDNS) ↔ WebSocket ↔ macOS — zero configuration, auto-discovery.
+**Architecture:** the iOS app listens, the Mac connects — USB and Simulator with zero setup, Wi-Fi (Bonjour) and Relay after one QR pairing. Wire v1 protocol, HMAC-SHA256 on every frame, records resent from an on-device ring buffer after a drop.
 
 <table>
 <tr>
@@ -127,7 +127,8 @@ A **professional-grade native macOS app** for debugging iOS applications in real
 
 > **[📥 Download TTBDebugPlus for macOS](https://github.com/tqtuan1201/TTBDebugPlus/blob/dev/apps-build-dmg/TTBDebugPlus-Installer.dmg)** (always latest on `dev` · macOS 14+)
 
-> ⚠️ **Before calling `TTDebugBridge.shared.start()`**, add these 2 required keys to your iOS app's Info.plist — missing them causes a silent `NoAuth -65555` failure:
+> **DebugKit 2.0 (TTBaseUIKit 3.0):** call `TTDebugBridge.start()` inside `#if DEBUG`. A USB-connected iPhone or a Simulator app appears in TTBDebugPlus with no Info.plist key and no prompt. Log with `TTBPrint(...)` / `TTDebugBridge.log(...)` and `TTDebugBridge.logAPI(.init(...))` (URLSession is not captured automatically).
+> For **Wi-Fi**, add these 2 keys and pair once with a QR (Mac: *Pair with QR…*; iPhone: `DebugBridgeViewController()` → Scan). iOS asks for Local Network access only after pairing:
 > ```xml
 > <key>NSLocalNetworkUsageDescription</key>
 > <string>Required for connecting to TTBDebugPlus on macOS to stream debug logs.</string>
@@ -183,24 +184,27 @@ TTBaseUIKitConfig.withDefaultConfig(
 
 ## Installation
 
+> **Upgrading from 2.x?** 3.0.0 needs iOS 15+ and Xcode 15+, and replaces the `TTDebugBridge` API. Apps that still target iOS 14 should stay on 2.x. See [MIGRATION-3.0.md](MIGRATION-3.0.md) and [CHANGELOG.md](CHANGELOG.md).
+
 ### Swift Package Manager (Recommended)
 
 **Via Xcode:**
 1. File → Add Package Dependencies...
 2. Enter URL: `https://github.com/tqtuan1201/TTBaseUIKit.git`
-3. Select "Up to Next Major" from `2.3.0`
+3. Select "Up to Next Major" from `3.0.0`
 
 **Via `Package.swift`:**
 ```swift
 dependencies: [
-    .package(url: "https://github.com/tqtuan1201/TTBaseUIKit.git", branch: "master")
+    .package(url: "https://github.com/tqtuan1201/TTBaseUIKit.git", from: "3.0.0")
 ]
 ```
 
 ### CocoaPods
 
 ```ruby
-pod 'TTBaseUIKit'
+platform :ios, '15.0'
+pod 'TTBaseUIKit', '~> 3.0'
 ```
 
 ### Carthage
@@ -244,8 +248,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
         // 2. (Optional) Enable debug bridge for TTBDebugPlus macOS
         #if DEBUG
-        TTDebugBridge.shared.start()
-        LogInterceptor.shared.install()
+        TTDebugBridge.start()   // USB + Simulator need no setup; Wi-Fi needs one QR pairing
         #endif
 
         // 3. Set root view controller
@@ -546,10 +549,10 @@ The Menu tab includes **11 UIKit demo categories**:
 
 | Requirement | Minimum |
 |-------------|---------|
-| iOS | 14.0+ |
-| macOS (Catalyst) | 10.15+ |
-| Swift | 5.0+ |
-| Xcode | 13.0+ |
+| iOS | 15.0+ |
+| macOS | 12.0+ |
+| Swift | 5.9+ |
+| Xcode | 15.0+ (Swift tools 5.9) |
 | TTBDebugPlus (macOS) | macOS 14+ |
 
 ## Contributing

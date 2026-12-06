@@ -1,0 +1,59 @@
+{
+  "answers": {
+    "justifications": {
+      "camera": "AC-C6 = B (2026-12-02): the camera is used only by QRScannerView to scan the TTBDebugPlus pairing QR code. QRScannerView and every entry point (DebugBridgeStatusView, LogViewHelper 'SCAN QR CODE') are inside #if DEBUG, so Release builds of the host app contain no TTBaseUIKit camera code."
+    }
+  },
+  "tm_ui_allow": [
+    {
+      "text": "iOS UI Framework for faster development",
+      "reason": "AC-C5 = B (user 2026-12-02): TTBaseUIKitExample is the library's demo app, never submitted to the App Store; the text describes platform requirements (nominative use).",
+      "decided": "2026-12-02"
+    },
+    {
+      "text": "TTBaseUIKit is a framework that helps you build iOS applications in the fastest and most efficient way",
+      "reason": "AC-C5 = B (user 2026-12-02): TTBaseUIKitExample is the library's demo app, never submitted to the App Store; the text describes platform requirements (nominative use).",
+      "decided": "2026-12-02"
+    },
+    {
+      "text": "Used to scan the TTBDebugPlus pairing QR code when connecting to your Mac.",
+      "reason": "AC-C5 = B (user 2026-12-02): TTBaseUIKitExample is the library's demo app, never submitted to the App Store; the text describes platform requirements (nominative use).",
+      "decided": "2026-12-02"
+    },
+    {
+      "text": "Required for connecting to TTBDebugPlus on macOS to stream debug logs.",
+      "reason": "AC-C5 = B (user 2026-12-02): TTBaseUIKitExample is the library's demo app, never submitted to the App Store; the text describes platform requirements (nominative use).",
+      "decided": "2026-12-02"
+    },
+    {
+      "text": "No paired Mac. USB and Simulator work without pairing.",
+      "reason": "AC-C5 = B (user 2026-12-02): TTBaseUIKit DebugBridge is a developer tool that pairs an iPhone/iPad with the TTBDebugPlus app on the developer's Mac; 'Mac' names the product it connects to (nominative use), the screen is only shown by developers.",
+      "decided": "2026-12-02"
+    },
+    {
+      "text": "Paired Macs",
+      "reason": "AC-C5 = B (user 2026-12-02): TTBaseUIKit DebugBridge is a developer tool that pairs an iPhone/iPad with the TTBDebugPlus app on the developer's Mac; 'Mac' names the product it connects to (nominative use), the screen is only shown by developers.",
+      "decided": "2026-12-02"
+    },
+    {
+      "text": "Photo Gallery requires iOS 15+",
+      "reason": "AC-C5 = B (user 2026-12-02): TTBaseUIKitExample is the library's demo app, never submitted to the App Store; the text describes platform requirements (nominative use).",
+      "decided": "2026-12-02"
+    },
+    {
+      "text": "TTBDebugPlus is a professional-grade macOS app for debugging iOS applications in real-time. View console logs, inspect network requests, export to Postman/cURL, capture remote screenshots, and monitor performance — all from your Mac.",
+      "reason": "AC-C5 = B (user 2026-12-02): TTBaseUIKitExample is the library's demo app, never submitted to the App Store; the text describes platform requirements (nominative use).",
+      "decided": "2026-12-02"
+    },
+    {
+      "text": "Requires TTBaseUIKit v2.3.0+ • macOS 14+ • Bonjour (same Wi-Fi)",
+      "reason": "AC-C5 = B (user 2026-12-02): TTBaseUIKitExample is the library's demo app, never submitted to the App Store; the text describes platform requirements (nominative use).",
+      "decided": "2026-12-02"
+    },
+    {
+      "text": "Disconnects every Mac until you start the bridge again.",
+      "reason": "E1 = A (user 2026-12-02): TTBaseUIKit DebugBridge is a developer tool that pairs an iPhone/iPad with the TTBDebugPlus app on the developer's Mac; 'Mac' names the product it connects to (nominative use), the screen is only shown by developers.",
+      "decided": "2026-12-02"
+    }
+  ]
+}

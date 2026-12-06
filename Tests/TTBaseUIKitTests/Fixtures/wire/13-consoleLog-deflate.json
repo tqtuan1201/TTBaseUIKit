@@ -1,0 +1,617 @@
+{
+  "context": {
+    "key": "none",
+    "link": "usb"
+  },
+  "description": "payload > 4096 bytes → raw deflate. Encode test: compare after inflate",
+  "encodeExact": false,
+  "expect": "ok",
+  "frame": {
+    "flags": 1,
+    "payloadJson": [
+      {
+        "level": "debug",
+        "message": "line 0000 lorem ipsum dolor sit amet",
+        "ts": 1796196754413
+      },
+      {
+        "level": "debug",
+        "message": "line 0001 lorem ipsum dolor sit amet",
+        "ts": 1796196754414
+      },
+      {
+        "level": "debug",
+        "message": "line 0002 lorem ipsum dolor sit amet",
+        "ts": 1796196754415
+      },
+      {
+        "level": "debug",
+        "message": "line 0003 lorem ipsum dolor sit amet",
+        "ts": 1796196754416
+      },
+      {
+        "level": "debug",
+        "message": "line 0004 lorem ipsum dolor sit amet",
+        "ts": 1796196754417
+      },
+      {
+        "level": "debug",
+        "message": "line 0005 lorem ipsum dolor sit amet",
+        "ts": 1796196754418
+      },
+      {
+        "level": "debug",
+        "message": "line 0006 lorem ipsum dolor sit amet",
+        "ts": 1796196754419
+      },
+      {
+        "level": "debug",
+        "message": "line 0007 lorem ipsum dolor sit amet",
+        "ts": 1796196754420
+      },
+      {
+        "level": "debug",
+        "message": "line 0008 lorem ipsum dolor sit amet",
+        "ts": 1796196754421
+      },
+      {
+        "level": "debug",
+        "message": "line 0009 lorem ipsum dolor sit amet",
+        "ts": 1796196754422
+      },
+      {
+        "level": "debug",
+        "message": "line 0010 lorem ipsum dolor sit amet",
+        "ts": 1796196754423
+      },
+      {
+        "level": "debug",
+        "message": "line 0011 lorem ipsum dolor sit amet",
+        "ts": 1796196754424
+      },
+      {
+        "level": "debug",
+        "message": "line 0012 lorem ipsum dolor sit amet",
+        "ts": 1796196754425
+      },
+      {
+        "level": "debug",
+        "message": "line 0013 lorem ipsum dolor sit amet",
+        "ts": 1796196754426
+      },
+      {
+        "level": "debug",
+        "message": "line 0014 lorem ipsum dolor sit amet",
+        "ts": 1796196754427
+      },
+      {
+        "level": "debug",
+        "message": "line 0015 lorem ipsum dolor sit amet",
+        "ts": 1796196754428
+      },
+      {
+        "level": "debug",
+        "message": "line 0016 lorem ipsum dolor sit amet",
+        "ts": 1796196754429
+      },
+      {
+        "level": "debug",
+        "message": "line 0017 lorem ipsum dolor sit amet",
+        "ts": 1796196754430
+      },
+      {
+        "level": "debug",
+        "message": "line 0018 lorem ipsum dolor sit amet",
+        "ts": 1796196754431
+      },
+      {
+        "level": "debug",
+        "message": "line 0019 lorem ipsum dolor sit amet",
+        "ts": 1796196754432
+      },
+      {
+        "level": "debug",
+        "message": "line 0020 lorem ipsum dolor sit amet",
+        "ts": 1796196754433
+      },
+      {
+        "level": "debug",
+        "message": "line 0021 lorem ipsum dolor sit amet",
+        "ts": 1796196754434
+      },
+      {
+        "level": "debug",
+        "message": "line 0022 lorem ipsum dolor sit amet",
+        "ts": 1796196754435
+      },
+      {
+        "level": "debug",
+        "message": "line 0023 lorem ipsum dolor sit amet",
+        "ts": 1796196754436
+      },
+      {
+        "level": "debug",
+        "message": "line 0024 lorem ipsum dolor sit amet",
+        "ts": 1796196754437
+      },
+      {
+        "level": "debug",
+        "message": "line 0025 lorem ipsum dolor sit amet",
+        "ts": 1796196754438
+      },
+      {
+        "level": "debug",
+        "message": "line 0026 lorem ipsum dolor sit amet",
+        "ts": 1796196754439
+      },
+      {
+        "level": "debug",
+        "message": "line 0027 lorem ipsum dolor sit amet",
+        "ts": 1796196754440
+      },
+      {
+        "level": "debug",
+        "message": "line 0028 lorem ipsum dolor sit amet",
+        "ts": 1796196754441
+      },
+      {
+        "level": "debug",
+        "message": "line 0029 lorem ipsum dolor sit amet",
+        "ts": 1796196754442
+      },
+      {
+        "level": "debug",
+        "message": "line 0030 lorem ipsum dolor sit amet",
+        "ts": 1796196754443
+      },
+      {
+        "level": "debug",
+        "message": "line 0031 lorem ipsum dolor sit amet",
+        "ts": 1796196754444
+      },
+      {
+        "level": "debug",
+        "message": "line 0032 lorem ipsum dolor sit amet",
+        "ts": 1796196754445
+      },
+      {
+        "level": "debug",
+        "message": "line 0033 lorem ipsum dolor sit amet",
+        "ts": 1796196754446
+      },
+      {
+        "level": "debug",
+        "message": "line 0034 lorem ipsum dolor sit amet",
+        "ts": 1796196754447
+      },
+      {
+        "level": "debug",
+        "message": "line 0035 lorem ipsum dolor sit amet",
+        "ts": 1796196754448
+      },
+      {
+        "level": "debug",
+        "message": "line 0036 lorem ipsum dolor sit amet",
+        "ts": 1796196754449
+      },
+      {
+        "level": "debug",
+        "message": "line 0037 lorem ipsum dolor sit amet",
+        "ts": 1796196754450
+      },
+      {
+        "level": "debug",
+        "message": "line 0038 lorem ipsum dolor sit amet",
+        "ts": 1796196754451
+      },
+      {
+        "level": "debug",
+        "message": "line 0039 lorem ipsum dolor sit amet",
+        "ts": 1796196754452
+      },
+      {
+        "level": "debug",
+        "message": "line 0040 lorem ipsum dolor sit amet",
+        "ts": 1796196754453
+      },
+      {
+        "level": "debug",
+        "message": "line 0041 lorem ipsum dolor sit amet",
+        "ts": 1796196754454
+      },
+      {
+        "level": "debug",
+        "message": "line 0042 lorem ipsum dolor sit amet",
+        "ts": 1796196754455
+      },
+      {
+        "level": "debug",
+        "message": "line 0043 lorem ipsum dolor sit amet",
+        "ts": 1796196754456
+      },
+      {
+        "level": "debug",
+        "message": "line 0044 lorem ipsum dolor sit amet",
+        "ts": 1796196754457
+      },
+      {
+        "level": "debug",
+        "message": "line 0045 lorem ipsum dolor sit amet",
+        "ts": 1796196754458
+      },
+      {
+        "level": "debug",
+        "message": "line 0046 lorem ipsum dolor sit amet",
+        "ts": 1796196754459
+      },
+      {
+        "level": "debug",
+        "message": "line 0047 lorem ipsum dolor sit amet",
+        "ts": 1796196754460
+      },
+      {
+        "level": "debug",
+        "message": "line 0048 lorem ipsum dolor sit amet",
+        "ts": 1796196754461
+      },
+      {
+        "level": "debug",
+        "message": "line 0049 lorem ipsum dolor sit amet",
+        "ts": 1796196754462
+      },
+      {
+        "level": "debug",
+        "message": "line 0050 lorem ipsum dolor sit amet",
+        "ts": 1796196754463
+      },
+      {
+        "level": "debug",
+        "message": "line 0051 lorem ipsum dolor sit amet",
+        "ts": 1796196754464
+      },
+      {
+        "level": "debug",
+        "message": "line 0052 lorem ipsum dolor sit amet",
+        "ts": 1796196754465
+      },
+      {
+        "level": "debug",
+        "message": "line 0053 lorem ipsum dolor sit amet",
+        "ts": 1796196754466
+      },
+      {
+        "level": "debug",
+        "message": "line 0054 lorem ipsum dolor sit amet",
+        "ts": 1796196754467
+      },
+      {
+        "level": "debug",
+        "message": "line 0055 lorem ipsum dolor sit amet",
+        "ts": 1796196754468
+      },
+      {
+        "level": "debug",
+        "message": "line 0056 lorem ipsum dolor sit amet",
+        "ts": 1796196754469
+      },
+      {
+        "level": "debug",
+        "message": "line 0057 lorem ipsum dolor sit amet",
+        "ts": 1796196754470
+      },
+      {
+        "level": "debug",
+        "message": "line 0058 lorem ipsum dolor sit amet",
+        "ts": 1796196754471
+      },
+      {
+        "level": "debug",
+        "message": "line 0059 lorem ipsum dolor sit amet",
+        "ts": 1796196754472
+      },
+      {
+        "level": "debug",
+        "message": "line 0060 lorem ipsum dolor sit amet",
+        "ts": 1796196754473
+      },
+      {
+        "level": "debug",
+        "message": "line 0061 lorem ipsum dolor sit amet",
+        "ts": 1796196754474
+      },
+      {
+        "level": "debug",
+        "message": "line 0062 lorem ipsum dolor sit amet",
+        "ts": 1796196754475
+      },
+      {
+        "level": "debug",
+        "message": "line 0063 lorem ipsum dolor sit amet",
+        "ts": 1796196754476
+      },
+      {
+        "level": "debug",
+        "message": "line 0064 lorem ipsum dolor sit amet",
+        "ts": 1796196754477
+      },
+      {
+        "level": "debug",
+        "message": "line 0065 lorem ipsum dolor sit amet",
+        "ts": 1796196754478
+      },
+      {
+        "level": "debug",
+        "message": "line 0066 lorem ipsum dolor sit amet",
+        "ts": 1796196754479
+      },
+      {
+        "level": "debug",
+        "message": "line 0067 lorem ipsum dolor sit amet",
+        "ts": 1796196754480
+      },
+      {
+        "level": "debug",
+        "message": "line 0068 lorem ipsum dolor sit amet",
+        "ts": 1796196754481
+      },
+      {
+        "level": "debug",
+        "message": "line 0069 lorem ipsum dolor sit amet",
+        "ts": 1796196754482
+      },
+      {
+        "level": "debug",
+        "message": "line 0070 lorem ipsum dolor sit amet",
+        "ts": 1796196754483
+      },
+      {
+        "level": "debug",
+        "message": "line 0071 lorem ipsum dolor sit amet",
+        "ts": 1796196754484
+      },
+      {
+        "level": "debug",
+        "message": "line 0072 lorem ipsum dolor sit amet",
+        "ts": 1796196754485
+      },
+      {
+        "level": "debug",
+        "message": "line 0073 lorem ipsum dolor sit amet",
+        "ts": 1796196754486
+      },
+      {
+        "level": "debug",
+        "message": "line 0074 lorem ipsum dolor sit amet",
+        "ts": 1796196754487
+      },
+      {
+        "level": "debug",
+        "message": "line 0075 lorem ipsum dolor sit amet",
+        "ts": 1796196754488
+      },
+      {
+        "level": "debug",
+        "message": "line 0076 lorem ipsum dolor sit amet",
+        "ts": 1796196754489
+      },
+      {
+        "level": "debug",
+        "message": "line 0077 lorem ipsum dolor sit amet",
+        "ts": 1796196754490
+      },
+      {
+        "level": "debug",
+        "message": "line 0078 lorem ipsum dolor sit amet",
+        "ts": 1796196754491
+      },
+      {
+        "level": "debug",
+        "message": "line 0079 lorem ipsum dolor sit amet",
+        "ts": 1796196754492
+      },
+      {
+        "level": "debug",
+        "message": "line 0080 lorem ipsum dolor sit amet",
+        "ts": 1796196754493
+      },
+      {
+        "level": "debug",
+        "message": "line 0081 lorem ipsum dolor sit amet",
+        "ts": 1796196754494
+      },
+      {
+        "level": "debug",
+        "message": "line 0082 lorem ipsum dolor sit amet",
+        "ts": 1796196754495
+      },
+      {
+        "level": "debug",
+        "message": "line 0083 lorem ipsum dolor sit amet",
+        "ts": 1796196754496
+      },
+      {
+        "level": "debug",
+        "message": "line 0084 lorem ipsum dolor sit amet",
+        "ts": 1796196754497
+      },
+      {
+        "level": "debug",
+        "message": "line 0085 lorem ipsum dolor sit amet",
+        "ts": 1796196754498
+      },
+      {
+        "level": "debug",
+        "message": "line 0086 lorem ipsum dolor sit amet",
+        "ts": 1796196754499
+      },
+      {
+        "level": "debug",
+        "message": "line 0087 lorem ipsum dolor sit amet",
+        "ts": 1796196754500
+      },
+      {
+        "level": "debug",
+        "message": "line 0088 lorem ipsum dolor sit amet",
+        "ts": 1796196754501
+      },
+      {
+        "level": "debug",
+        "message": "line 0089 lorem ipsum dolor sit amet",
+        "ts": 1796196754502
+      },
+      {
+        "level": "debug",
+        "message": "line 0090 lorem ipsum dolor sit amet",
+        "ts": 1796196754503
+      },
+      {
+        "level": "debug",
+        "message": "line 0091 lorem ipsum dolor sit amet",
+        "ts": 1796196754504
+      },
+      {
+        "level": "debug",
+        "message": "line 0092 lorem ipsum dolor sit amet",
+        "ts": 1796196754505
+      },
+      {
+        "level": "debug",
+        "message": "line 0093 lorem ipsum dolor sit amet",
+        "ts": 1796196754506
+      },
+      {
+        "level": "debug",
+        "message": "line 0094 lorem ipsum dolor sit amet",
+        "ts": 1796196754507
+      },
+      {
+        "level": "debug",
+        "message": "line 0095 lorem ipsum dolor sit amet",
+        "ts": 1796196754508
+      },
+      {
+        "level": "debug",
+        "message": "line 0096 lorem ipsum dolor sit amet",
+        "ts": 1796196754509
+      },
+      {
+        "level": "debug",
+        "message": "line 0097 lorem ipsum dolor sit amet",
+        "ts": 1796196754510
+      },
+      {
+        "level": "debug",
+        "message": "line 0098 lorem ipsum dolor sit amet",
+        "ts": 1796196754511
+      },
+      {
+        "level": "debug",
+        "message": "line 0099 lorem ipsum dolor sit amet",
+        "ts": 1796196754512
+      },
+      {
+        "level": "debug",
+        "message": "line 0100 lorem ipsum dolor sit amet",
+        "ts": 1796196754513
+      },
+      {
+        "level": "debug",
+        "message": "line 0101 lorem ipsum dolor sit amet",
+        "ts": 1796196754514
+      },
+      {
+        "level": "debug",
+        "message": "line 0102 lorem ipsum dolor sit amet",
+        "ts": 1796196754515
+      },
+      {
+        "level": "debug",
+        "message": "line 0103 lorem ipsum dolor sit amet",
+        "ts": 1796196754516
+      },
+      {
+        "level": "debug",
+        "message": "line 0104 lorem ipsum dolor sit amet",
+        "ts": 1796196754517
+      },
+      {
+        "level": "debug",
+        "message": "line 0105 lorem ipsum dolor sit amet",
+        "ts": 1796196754518
+      },
+      {
+        "level": "debug",
+        "message": "line 0106 lorem ipsum dolor sit amet",
+        "ts": 1796196754519
+      },
+      {
+        "level": "debug",
+        "message": "line 0107 lorem ipsum dolor sit amet",
+        "ts": 1796196754520
+      },
+      {
+        "level": "debug",
+        "message": "line 0108 lorem ipsum dolor sit amet",
+        "ts": 1796196754521
+      },
+      {
+        "level": "debug",
+        "message": "line 0109 lorem ipsum dolor sit amet",
+        "ts": 1796196754522
+      },
+      {
+        "level": "debug",
+        "message": "line 0110 lorem ipsum dolor sit amet",
+        "ts": 1796196754523
+      },
+      {
+        "level": "debug",
+        "message": "line 0111 lorem ipsum dolor sit amet",
+        "ts": 1796196754524
+      },
+      {
+        "level": "debug",
+        "message": "line 0112 lorem ipsum dolor sit amet",
+        "ts": 1796196754525
+      },
+      {
+        "level": "debug",
+        "message": "line 0113 lorem ipsum dolor sit amet",
+        "ts": 1796196754526
+      },
+      {
+        "level": "debug",
+        "message": "line 0114 lorem ipsum dolor sit amet",
+        "ts": 1796196754527
+      },
+      {
+        "level": "debug",
+        "message": "line 0115 lorem ipsum dolor sit amet",
+        "ts": 1796196754528
+      },
+      {
+        "level": "debug",
+        "message": "line 0116 lorem ipsum dolor sit amet",
+        "ts": 1796196754529
+      },
+      {
+        "level": "debug",
+        "message": "line 0117 lorem ipsum dolor sit amet",
+        "ts": 1796196754530
+      },
+      {
+        "level": "debug",
+        "message": "line 0118 lorem ipsum dolor sit amet",
+        "ts": 1796196754531
+      },
+      {
+        "level": "debug",
+        "message": "line 0119 lorem ipsum dolor sit amet",
+        "ts": 1796196754532
+      }
+    ],
+    "seq": 301,
+    "type": 16
+  },
+  "name": "13-consoleLog-deflate"
+}

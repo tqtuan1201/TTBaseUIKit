@@ -36,7 +36,7 @@ These rules override any older examples in this prompt:
 8. **`@StateObject` for owned ViewModels, `@ObservedObject` for injected ViewModels**. Do not instantiate observable objects inside `body`.
 9. **Use `[weak self]` in every escaping closure inside classes/ViewModels/coordinators/services**. SwiftUI `View` structs should call injected closures/private methods without strongly capturing reference objects.
 10. **Keep `body` under 40 lines**. Extract private computed subviews, helper methods, or private `View` structs.
-11. **iOS 14+ only**: no `.task`, `NavigationStack`, `#Preview`, `.foregroundStyle()`, `AsyncImage`, or other iOS 15+ APIs.
+11. **iOS 15+ only**: no `NavigationStack`, `#Preview`, `@Observable`, or other iOS 16+/17+ APIs without `@available`.
 12. **Accessibility is mandatory**: use `.accessibilityLabel(XText(...))` and `.accessibilityHint(XText(...))` for interactive or non-obvious UI.
 
 ## Chip Component Pattern
@@ -163,7 +163,7 @@ public struct {Name}FilterChipGroup: View {
     }
 }
 
-// MARK: - FlowLayout (iOS 14+ compatible using LazyVGrid)
+// MARK: - FlowLayout (iOS 15+ compatible using LazyVGrid)
 public struct FlowLayout<Content: View>: View {
     public let items: [String]
     public let spacing: CGFloat
@@ -241,7 +241,7 @@ struct {Name}Chip_Previews: PreviewProvider {
 7. **Accessibility**: `.accessibilityLabel()` on all chips
 8. **PreviewProvider** at bottom
 9. **MARKER COMMENT** at top
-10. **FlowLayout**: `Layout` protocol is iOS 16+. For iOS 14+, use `LazyVGrid` with `AdaptiveGridItem` pattern or manual `VStack` wrapping.
+10. **FlowLayout**: `Layout` protocol is iOS 16+. For iOS 15+, use `LazyVGrid` with `AdaptiveGridItem` pattern or manual `VStack` wrapping.
 
 ## Post-Implementation Verification
 

@@ -16,7 +16,7 @@ Also verify that the implementation followed the preflight gate: no unapproved a
 
 | # | Dimension | Weight | Check |
 |---|----------|--------|-------|
-| 1 | iOS 14+ API | 15% | No iOS 15+/16+/17+ APIs |
+| 1 | iOS 15+ API | 15% | No iOS 16+/17+ APIs |
 | 2 | TTBaseUIKit Compliance | 20% | All components, no raw UIKit |
 | 3 | Config Tokens | 15% | TTView/TTSize/TTFont everywhere |
 | 4 | MVVM Separation | 15% | ViewModel pure, VC thin |
@@ -26,11 +26,9 @@ Also verify that the implementation followed the preflight gate: no unapproved a
 
 ## Review Checklist
 
-### Dimension 1: iOS 14+ API
-- [ ] No `.task { }` (iOS 15+)
+### Dimension 1: iOS 15+ API
 - [ ] No `NavigationStack` (iOS 16+)
 - [ ] No `#Preview { }` (iOS 17+)
-- [ ] No `.foregroundStyle()` (iOS 15+)
 - [ ] No `NavigationLink` with `value` (iOS 16+)
 - [ ] No `@Observable` (iOS 17+)
 
@@ -95,7 +93,7 @@ Files Reviewed: N
 ──────────────────────────────────────────
 7-DIMENSION FCR AUDIT
 
-  1. iOS 14+ API        [{score}/10] ████████░░ 80%
+  1. iOS 15+ API        [{score}/10] ████████░░ 80%
   2. TTBaseUIKit        [{score}/10] ██████████ 100%
   3. Config Tokens      [{score}/10] ████████░░ 80%
   4. MVVM Separation    [{score}/10] █████████░ 90%

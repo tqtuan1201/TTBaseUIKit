@@ -153,7 +153,7 @@ TTBaseSUI now has 25+ components across 12 categories:
 
 - **`SizeConfig.swift`** — Fixed typo: `P_CONS_TOP_H` assigned twice, ignoring `botom` parameter
 - **`View+LiquidGlass+Extension.swift`** — Fixed `#if compiler(>=6.2)` → `#if swift(>=6.2)` (Swift version, not iOS version)
-- **`BlackLiquidGlassBackground`** — Already had `@available(iOS 15.0, *)` — no fix needed
+- **`BlackLiquidGlassBackground`** — Already had `@available(iOS 15.0, *)` (now redundant with the iOS 15 minimum) — no fix needed
 
 ### Consistency Fixes
 
@@ -168,7 +168,7 @@ TTBaseSUI now has 25+ components across 12 categories:
 
 - **`SizeConfig.swift`** — Fixed typo: `P_CONS_TOP_H` assigned twice, ignoring `botom` parameter
 - **`View+LiquidGlass+Extension.swift`** — Fixed `#if compiler(>=6.2)` → `#if swift(>=6.2)` (Swift version, not iOS version)
-- **`BlackLiquidGlassBackground`** — Already had `@available(iOS 15.0, *)` — no fix needed
+- **`BlackLiquidGlassBackground`** — Already had `@available(iOS 15.0, *)` (now redundant with the iOS 15 minimum) — no fix needed
 
 ### Consistency Fixes
 

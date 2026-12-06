@@ -1,0 +1,20 @@
+{
+  "context": {
+    "key": "none",
+    "link": "usb"
+  },
+  "description": "first chunk (chunkId 7, index 0)",
+  "encodeExact": true,
+  "expect": "ok",
+  "frame": {
+    "chunk": {
+      "chunkId": 7,
+      "index": 0
+    },
+    "flags": 8,
+    "payloadHex": "7b2261223a",
+    "seq": 400,
+    "type": 17
+  },
+  "name": "31-chunk-0"
+}

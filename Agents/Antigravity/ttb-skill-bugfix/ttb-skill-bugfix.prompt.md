@@ -53,7 +53,6 @@ User says: "fix bug", "debug", "sửa lỗi", "crash", "app crashes", "wrong beh
 | `[weak self]` | Closures in View |
 | `@ObservedObject` | Should be `@StateObject` for owned VM |
 | `.onAppear` data | No `.onAppear { }` for data fetch |
-| `.task { }` | Use `.onAppear { Task { } }` on iOS 14 |
 | `NavigationStack` | Use `SUIBaseView` |
 | `NavigationView` | Replace direct screen wrapper with `SUIBaseView(backType:title:type:isHiddenTabbar:backAction:)` |
 | `NavigationLink` | Replace direct navigation with `TTBaseNavigationLink(destination:label:isAnimation:)` |

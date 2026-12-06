@@ -36,7 +36,7 @@ These rules override any older examples in this prompt:
 8. **`@StateObject` for owned ViewModels, `@ObservedObject` for injected ViewModels**. Do not instantiate observable objects inside `body`.
 9. **Use `[weak self]` in every escaping closure inside classes/ViewModels/coordinators/services**. SwiftUI `View` structs should call injected closures/private methods without strongly capturing reference objects.
 10. **Keep `body` under 40 lines**. Extract private computed subviews, helper methods, or private `View` structs.
-11. **iOS 14+ only**: no `.task`, `NavigationStack`, `#Preview`, `.foregroundStyle()`, `AsyncImage`, or other iOS 15+ APIs.
+11. **iOS 15+ only**: no `NavigationStack`, `#Preview`, `@Observable`, or other iOS 16+/17+ APIs without `@available`.
 12. **Accessibility is mandatory**: use `.accessibilityLabel(XText(...))` and `.accessibilityHint(XText(...))` for interactive or non-obvious UI.
 
 ## Button Component Pattern
@@ -215,7 +215,7 @@ struct {Name}Button_Previews: PreviewProvider {
 5. **Min tap target = 44x44** — for icon buttons
 6. **Accessibility**: `.accessibilityLabel()` on every button
 7. **Button types**: Primary (brand blue), Secondary (outline), Destructive (red), Link (text only), Icon
-8. **iOS 14+**: `Button(action:label:)` NOT `.task { }`, `.foregroundColor()` NOT `.foregroundStyle()`
+8. **iOS 15+**: `Button(action:label:)`; `.foregroundColor()` or `.foregroundStyle()`; no iOS 16+/17+ APIs without `@available`
 9. **PreviewProvider** at bottom
 10. **MARKER COMMENT** at top
 

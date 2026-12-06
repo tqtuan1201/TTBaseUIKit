@@ -1,0 +1,19 @@
+{
+  "context": {
+    "key": "session",
+    "link": "usb"
+  },
+  "description": "commandResult ok",
+  "encodeExact": true,
+  "expect": "ok",
+  "frame": {
+    "flags": 2,
+    "payloadJson": {
+      "id": "C0FFEE00-0000-4000-8000-000000000002",
+      "ok": true
+    },
+    "seq": 304,
+    "type": 33
+  },
+  "name": "17-commandResult"
+}

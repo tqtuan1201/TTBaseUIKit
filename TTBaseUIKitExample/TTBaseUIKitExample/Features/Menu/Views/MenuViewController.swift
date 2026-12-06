@@ -67,7 +67,7 @@ class MenuViewController: BaseUITableViewController {
     }
     
     private func showWelcomeNotification() {
-        guard let window = UIApplication.shared.keyWindow else { return }
+        guard let window = UIApplication.getKeyWindow() else { return }
         let noti = TTBaseNotificationViewConfig(with: window)
         noti.setText(with: "WELCOME ^^", subTitle: "TTBaseUIKit is a framework that helps you build iOS applications in the fastest and most efficient way")
         noti.type = .NOTIFICATION_VIEW
@@ -150,7 +150,7 @@ extension MenuViewController: UITableViewDataSource {
         case .BASE_TABLE_VIEW_CELL: coordinator?.showCellTypeDemo()
         case .BASE_MESSAGE:
             coordinator?.showMessageDemo { type in
-                guard let window = UIApplication.shared.keyWindow else { return }
+                guard let window = UIApplication.getKeyWindow() else { return }
                 let noti = TTBaseNotificationViewConfig(with: window)
                 noti.setText(with: "WELCOME ^^", subTitle: "Just demo little ele")
                 noti.type = .NOTIFICATION_VIEW

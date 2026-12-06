@@ -89,7 +89,7 @@ BaseHorizontalDivider()
 ```
 
 ## Rules
-- **iOS 14+ APIs only** — no `.task{}`, `NavigationStack`, `#Preview`, `.foregroundStyle()`, or any iOS 15+/16+/17+ API
+- **iOS 15+ APIs only** — no `NavigationStack`, `#Preview`, `@Observable`, or any iOS 16+/17+ API without `@available`
 - Use `TTBaseSUI*` components exclusively — no native `Text`, `Button`, `Image`, `Spacer`
 - Data via `let` properties, callbacks via `var` closures
 - Use `XView.*`, `XSize.*`, `XFont.*` tokens — never hardcode

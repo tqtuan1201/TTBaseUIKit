@@ -2,43 +2,37 @@
 
 ## Project Overview
 iOS app in Swift 5. MVVM architecture. UI built with **TTBaseUIKit** framework (CocoaPods/SPM).
-Networking: custom RequestAPI (URLSession+Codable). Deployment target: **iOS 14+**.
+Networking: custom RequestAPI (URLSession+Codable). Deployment target: **iOS 15+**.
 UI approach: **UIKit** (programmatic) and **SwiftUI** — both use TTBaseUIKit base components.
 
 ---
 
-## ⚠️ DEPLOYMENT TARGET: iOS 14+ (MANDATORY — NON-NEGOTIABLE)
+## ⚠️ DEPLOYMENT TARGET: iOS 15+ (MANDATORY — NON-NEGOTIABLE)
 
-**All new features MUST target iOS 14 as the minimum deployment target.**
-Never use APIs introduced in iOS 15, 16, or 17 without `@available` checks. Prefer iOS 14-native alternatives.
+**All new features MUST target iOS 15 as the minimum deployment target** (TTBaseUIKit 3.0 requires iOS 15 / tvOS 15 / macOS 12).
+iOS 15 APIs (e.g. `.task {}`, `.foregroundStyle()`, `AsyncImage`, `.refreshable`, `.searchable`, `UIButton.Configuration`, `UISheetPresentationController`) are allowed. Never use APIs introduced in iOS 16 or 17 without `@available` checks. Prefer iOS 15-native alternatives.
 
 ### SwiftUI API Compatibility
-| ❌ DO NOT use (higher iOS) | ✅ USE instead (iOS 14+) |
+| ❌ DO NOT use (higher iOS) | ✅ USE instead (iOS 15+) |
 |---|---|
-| `.foregroundStyle()` (iOS 15+) | `.foregroundColor()` |
 | `NavigationStack { }` (iOS 16+) | `NavigationView { }` or `SUIBaseView` |
 | `.navigationTitle()` w/ toolbar (iOS 16+) | `.navigationBarTitle()` or `SUIBaseView(title:)` |
 | `.scrollIndicators(.hidden)` (iOS 16+) | `ScrollView(showsIndicators: false)` |
 | `#Preview { }` (iOS 17+) | `PreviewProvider` protocol |
-| `.task { }` (iOS 15+) | `.onAppear { Task { await ... } }` |
-| `.foregroundStyle(.secondary)` (iOS 15+) | `.foregroundColor(XView.textSubTitleColor.toColor())` |
-| `overlay { content }` (iOS 15+ closure) | `overlay(content)` (iOS 14 view param) |
-| `.topBarLeading` / `.topBarTrailing` (iOS 15+) | `.navigationBarLeading` / `.navigationBarTrailing` |
+| `.topBarLeading` / `.topBarTrailing` (iOS 17+) | `.navigationBarLeading` / `.navigationBarTrailing` |
 | `.clipShape(.rect(cornerRadius:))` (iOS 16+) | `.clipShape(RoundedRectangle(cornerRadius:))` |
-| `onChange` (0-param, iOS 17+) | `onChange(of:) { newValue in }` (iOS 14+) |
+| `onChange` (0-param, iOS 17+) | `onChange(of:) { newValue in }` (iOS 15-compatible) |
 | `.contentTransition()` (iOS 16+) | `.animation(.default, value:)` |
 | `.sensoryFeedback()` (iOS 17+) | `UIImpactFeedbackGenerator` |
 | `@Observable` (iOS 17+) | `@ObservedObject` / `@StateObject` + `ObservableObject` |
 | `.containerRelativeFrame()` (iOS 17+) | `GeometryReader` or `.frame()` |
 
 ### UIKit API Compatibility
-| ❌ DO NOT use (higher iOS) | ✅ USE instead (iOS 14+) |
+| ❌ DO NOT use (higher iOS) | ✅ USE instead (iOS 15+) |
 |---|---|
-| `UIButtonConfiguration` (iOS 15+) | TTBaseUIKit button components |
-| `UISheetPresentationController` (iOS 15+) | `presentDef(vc:, type: .pageSheet)` |
 | `UIContentUnavailableConfiguration` (iOS 17+) | Custom empty state views |
 
-> **Rule**: If you are uncertain whether an API is iOS 14+, check Apple documentation. When in doubt, use the older API.
+> **Rule**: If you are uncertain whether an API is iOS 15+, check Apple documentation. When in doubt, use the older API.
 
 ---
 
@@ -688,7 +682,7 @@ self.navigationController?.pushViewController(vc, animated: true)
 
 # SwiftUI — TTBaseSUI Component Rules
 
-> ⚠️ **iOS 14+ ONLY** — All SwiftUI code must use iOS 14-compatible APIs. See `DEPLOYMENT TARGET` section above.
+> ⚠️ **iOS 15+ ONLY** — All SwiftUI code must use iOS 15-compatible APIs. See `DEPLOYMENT TARGET` section above.
 
 ## Core Rule — Always Use TTBaseSUI Components
 Never use native SwiftUI primitives when a TTBaseSUI equivalent exists.

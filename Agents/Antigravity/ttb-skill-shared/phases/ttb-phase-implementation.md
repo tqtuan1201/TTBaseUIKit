@@ -74,7 +74,7 @@ plans/YYYY-MM-DD-{feature}/plan.md
 - `plans/YYYY-MM-DD-{feature}/plan.md`
 
 ## Verification Checklist
-- [ ] iOS 14+ APIs only
+- [ ] iOS 15+ APIs only (no iOS 16+/17+ without `@available`)
 - [ ] All TTBaseUIKit components used
 - [ ] TTViewCodable implemented (UIKit)
 - [ ] SUIBaseView wrapper (SwiftUI)

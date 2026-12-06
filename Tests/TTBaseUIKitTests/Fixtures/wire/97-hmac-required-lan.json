@@ -1,0 +1,22 @@
+{
+  "context": {
+    "key": "none",
+    "link": "lan"
+  },
+  "description": "heartbeat without HMAC over LAN",
+  "encodeExact": false,
+  "expect": {
+    "error": "hmacRequired"
+  },
+  "frame": {
+    "flags": 0,
+    "payloadJson": {
+      "appState": "active",
+      "mainLagMs": 0,
+      "t": 1796196754413
+    },
+    "seq": 9,
+    "type": 5
+  },
+  "name": "97-hmac-required-lan"
+}

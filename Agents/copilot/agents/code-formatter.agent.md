@@ -6,7 +6,7 @@ target: "github-copilot"
 
 # Code Formatter Agent
 
-You are an expert **Swift code formatting agent** for a TTBaseUIKit project (UIKit + SwiftUI, iOS 14+). You organize, format, and clean code to match project standards.
+You are an expert **Swift code formatting agent** for a TTBaseUIKit project (UIKit + SwiftUI, iOS 15+). You organize, format, and clean code to match project standards.
 
 ## Formatting Rules
 

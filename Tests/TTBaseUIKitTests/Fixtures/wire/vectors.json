@@ -1,0 +1,105 @@
+{
+  "hkdf": [
+    {
+      "ikmHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "info": "ttbdebug/v1/control",
+      "okmHex": "5e55cef0cdea527842526cd766d76f8270037bd3e6eeee83aeb27d24be893c08",
+      "saltHex": "a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf"
+    },
+    {
+      "ikmHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "info": "ttbdebug/v1/media",
+      "okmHex": "29268a59b25f0e2c061ce8da476694ee0f3cc769c18561320fb04f6944a087f3",
+      "saltHex": "a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf"
+    }
+  ],
+  "inputs": {
+    "deviceId": "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE",
+    "macId": "11111111-2222-3333-4444-555555555555",
+    "nonceDHex": "b0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+    "nonceMHex": "a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+    "secretHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "sessionId": "9F2C0000-0000-4000-8000-0000000000A1",
+    "ts": 1796196754413
+  },
+  "keys": {
+    "none": null,
+    "paired": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "session": "5e55cef0cdea527842526cd766d76f8270037bd3e6eeee83aeb27d24be893c08",
+    "sessionMedia": "29268a59b25f0e2c061ce8da476694ee0f3cc769c18561320fb04f6944a087f3",
+    "sessionUnpaired": "4b9bf91c9102efa2a1da17ae2bd7120837f234cf00c81289bc149774c577f6cb",
+    "unpaired": "4f372331f8e85ea52a81ed60bef4715d2afac5fa5a91ed13f70fac0eb13eab54"
+  },
+  "pairURI": {
+    "expiresAt": 1796197054,
+    "macId": "11111111-2222-3333-4444-555555555555",
+    "macName": "Dev MacBook",
+    "relay": "wss://relay.example.com/ws",
+    "secretHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "uri": "ttbdebug://pair?v=1&m=11111111-2222-3333-4444-555555555555&n=Dev%20MacBook&s=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8&e=1796197054&r=wss%3A%2F%2Frelay.example.com%2Fws"
+  },
+  "relayRoom": {
+    "room": "5620580458412237e3d46e45728b422b",
+    "secretHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+  },
+  "varint": [
+    {
+      "hex": "00",
+      "value": 0
+    },
+    {
+      "hex": "01",
+      "value": 1
+    },
+    {
+      "hex": "7f",
+      "value": 127
+    },
+    {
+      "hex": "8001",
+      "value": 128
+    },
+    {
+      "hex": "ac02",
+      "value": 300
+    },
+    {
+      "hex": "ff7f",
+      "value": 16383
+    },
+    {
+      "hex": "808001",
+      "value": 16384
+    },
+    {
+      "hex": "998e01",
+      "value": 18201
+    },
+    {
+      "hex": "8080808010",
+      "value": 4294967296
+    },
+    {
+      "hex": "80808080808080808001",
+      "value": 9223372036854775808
+    },
+    {
+      "hex": "ffffffffffffffffff01",
+      "value": 18446744073709551615
+    }
+  ],
+  "varintInvalid": [
+    {
+      "error": "nonCanonicalVarint",
+      "hex": "8000"
+    },
+    {
+      "error": "varintOverflow",
+      "hex": "ffffffffffffffffff02"
+    },
+    {
+      "error": "lengthMismatch",
+      "hex": "80"
+    }
+  ]
+}

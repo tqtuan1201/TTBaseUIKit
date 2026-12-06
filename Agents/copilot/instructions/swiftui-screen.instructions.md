@@ -77,23 +77,21 @@ UITabBar.hideTabBar(animated: true)
 UITabBar.showTabBar(animated: true)
 ```
 
-## iOS 14+ API Compliance (MANDATORY)
+## iOS 15+ API Compliance (MANDATORY)
 ```swift
-// ✅ Use (iOS 14+)                    // ❌ Avoid (higher iOS)
-.foregroundColor(.red)              // .foregroundStyle(.red) → iOS 15+
+// ✅ Use (iOS 15+)                    // ❌ Avoid (higher iOS)
 NavigationView { }                  // NavigationStack { } → iOS 16+
 ScrollView(showsIndicators: false)  // .scrollIndicators(.hidden) → iOS 16+
 PreviewProvider                     // #Preview { } → iOS 17+
-.onAppear { Task { await ... } }   // .task { } → iOS 15+
 .animation(.x, value: y)           // .animation(.x) → deprecated
 ```
 
 ## Rules
-- **iOS 14+ APIs only** — never use APIs requiring iOS 15, 16, or 17
+- **iOS 15+ APIs only** — never use APIs requiring iOS 16 or 17 without `@available`
 - `// [TTBaseUIKit-AI-Agents]:` marker comment at top of every new file
 - Always wrap screens in `SUIBaseView` with localized title via `XTextU("Key")`
 - Use `TTBaseSUIView(withCornerRadius:bg:)` as inner content container
 - Use `TTBaseSUIScroll` + `TTBaseSUIVStack` for scrollable content
 - Set `backType` appropriate to the navigation context
-- Add `.onAppear { }` for lifecycle hooks (NOT `.task { }`)
+- Add `.onAppear { }` for lifecycle hooks; use `.task { }` for async loading (cancels automatically)
 - Never hardcode nav bar colors — use `XView.viewBgNavColor`

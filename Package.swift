@@ -1,4 +1,4 @@
-// swift-tools-version: 5.6
+// swift-tools-version: 5.9
 // The swift-tools-version declares the minimum version of Swift required to build this package.
 
 import PackageDescription
@@ -6,7 +6,7 @@ import PackageDescription
 let package = Package(
     name: "TTBaseUIKit",
     platforms: [
-        .macOS(.v10_15), .iOS(.v14), .tvOS(.v14), .watchOS(.v8)
+        .macOS(.v12), .iOS(.v15), .tvOS(.v15), .watchOS(.v8)
     ],
     products: [
         // Products define the executables and libraries a package produces, and make them visible to other packages.
@@ -29,11 +29,17 @@ let package = Package(
             //.copy("Support/Resources"),
             .process("Support/Resources/Fonts"),
             .process("Support/Resources/Images"),
+            // Required-reason API declarations (App Store privacy manifest, AC-C1).
+            .copy("PrivacyInfo.xcprivacy"),
         ]
         ),
         .testTarget(
             name: "TTBaseUIKitTests",
-            dependencies: ["TTBaseUIKit"]),
+            dependencies: ["TTBaseUIKit"],
+            resources: [
+                // Golden wire fixtures, synced from TTBDebugPlus/source/Protocol/fixtures (sync-wire-fixtures.sh).
+                .copy("Fixtures")
+            ]),
     ],
     swiftLanguageVersions: [
         .v5

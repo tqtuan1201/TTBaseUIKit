@@ -1,5 +1,5 @@
 ---
-description: "Scaffold a TTBaseSUI SwiftUI list, grid, or carousel screen using SUIBaseView, TTBaseSUIScroll, and TTBaseNavigationLink. Supports English and Vietnamese prompt intents. iOS 14+."
+description: "Scaffold a TTBaseSUI SwiftUI list, grid, or carousel screen using SUIBaseView, TTBaseSUIScroll, and TTBaseNavigationLink. Supports English and Vietnamese prompt intents. iOS 15+."
 ---
 
 # ttb-skill-sui-list - TTBaseSUI List Screen Builder

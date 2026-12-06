@@ -1,50 +1,47 @@
 ---
 name: "ttb-ref-ios14-compatibility"
-description: "Strict iOS 14+ compatibility guide for TTBaseUIKit apps: SwiftUI and UIKit APIs to avoid, replacements, and verification commands."
+description: "Strict iOS 15+ compatibility guide for TTBaseUIKit apps: SwiftUI and UIKit APIs (iOS 16+/17+) to avoid, replacements, and verification commands."
 version: "2.0.0"
 ---
 
-# ttb-ref-ios14-compatibility — iOS 14+ Compatibility Guide
+# ttb-ref-ios14-compatibility — iOS 15+ Compatibility Guide
 
-Strict iOS 14+ compatibility requirements for TTBaseUIKit apps.
+Strict iOS 15+ compatibility requirements for TTBaseUIKit apps (TTBaseUIKit 3.0 minimum: iOS 15 / tvOS 15 / macOS 12). iOS 15 APIs are allowed; iOS 16+/17+ APIs require `@available`.
+
+> The file name keeps the historical `ios14` suffix for link stability.
 
 ## SwiftUI Compatibility
 
 ### Navigation
 
-| ❌ Do Not Use | ✅ Use Instead (iOS 14+) |
+| ❌ Do Not Use | ✅ Use Instead (iOS 15+) |
 |---|---|
 | `NavigationStack { }` (iOS 16+) | `SUIBaseView(backType:title:type:isHiddenTabbar:backAction:)` |
 | `NavigationLink(value:)` (iOS 16+) | `TTBaseNavigationLink(destination:label:isAnimation:)` |
 | `navigationDestination(for:)` (iOS 16+) | `TTBaseNavigationLink` with closure-based destination |
-| `.topBarLeading` (iOS 15+) | `.navigationBarLeading` (iOS 13+) |
-| `.topBarTrailing` (iOS 15+) | `.navigationBarTrailing` (iOS 13+) |
-| `.navigationBarTitleDisplayMode(.large)` (iOS 14+) | OK — this is iOS 14+ |
+| `.topBarLeading` (iOS 17+) | `.navigationBarLeading` (iOS 13+) |
+| `.topBarTrailing` (iOS 17+) | `.navigationBarTrailing` (iOS 13+) |
 
 ### Text & Fonts
 
-| ❌ Do Not Use | ✅ Use Instead (iOS 14+) |
+| ❌ Do Not Use | ✅ Use Instead (iOS 15+) |
 |---|---|
-| `.fontWeight(.semibold)` (iOS 15+) | `.font(.system(size:weight:))` |
+| `.fontWeight(.semibold)` on non-`Text` views (iOS 16+) | `.font(.system(size:weight:))` |
 | `.font(.title.bold())` (iOS 16+) | `.font(.system(size:weight: .bold))` |
 | `.font(.system(.body, design: .rounded))` (iOS 16+) | `.font(.system(size:))` |
 
 ### Modifiers
 
-| ❌ Do Not Use | ✅ Use Instead (iOS 14+) |
+| ❌ Do Not Use | ✅ Use Instead (iOS 15+) |
 |---|---|
-| `.foregroundStyle()` (iOS 15+) | `.foregroundColor()` |
-| `.backgroundStyle()` (iOS 15+) | `.background()` |
+| `.backgroundStyle()` (iOS 16+) | `.background()` |
 | `.clipShape(.rect(cornerRadius:))` (iOS 16+) | `.clipShape(RoundedRectangle(cornerRadius:))` |
-| `.contentShape(.rect)` (iOS 15+) | `.contentShape(Rectangle())` |
+| `.contentShape(.rect)` (iOS 17+) | `.contentShape(Rectangle())` |
 | `.scrollIndicators(.hidden)` (iOS 16+) | `ScrollView(showsIndicators: false)` |
-| `.safeAreaInset()` (iOS 15+) | Custom safe area handling |
-| `.searchable()` (iOS 15+) | Custom search implementation |
-| `.refreshable()` (iOS 15+) | Custom refresh implementation |
 
 ### Layout
 
-| ❌ Do Not Use | ✅ Use Instead (iOS 14+) |
+| ❌ Do Not Use | ✅ Use Instead (iOS 15+) |
 |---|---|
 | `.layoutPriority()` (iOS 16+) | `.layoutPriority(Double)` — available iOS 13+ but verify |
 | `.containerRelativeFrame()` (iOS 17+) | `GeometryReader` or `.frame()` |
@@ -53,7 +50,7 @@ Strict iOS 14+ compatibility requirements for TTBaseUIKit apps.
 
 ### Animation & Transitions
 
-| ❌ Do Not Use | ✅ Use Instead (iOS 14+) |
+| ❌ Do Not Use | ✅ Use Instead (iOS 15+) |
 |---|---|
 | `.contentTransition()` (iOS 16+) | `.animation(.default, value:)` |
 | `.sensoryFeedback()` (iOS 17+) | `UIImpactFeedbackGenerator` |
@@ -62,67 +59,45 @@ Strict iOS 14+ compatibility requirements for TTBaseUIKit apps.
 
 ### Lifecycle
 
-| ❌ Do Not Use | ✅ Use Instead (iOS 14+) |
+| ❌ Do Not Use | ✅ Use Instead (iOS 15+) |
 |---|---|
-| `.task { }` (iOS 15+) | `.onAppear { Task { } }` |
-| `.task(id:)` (iOS 15+) | `.onAppear` + manual cancellation |
-| `.task(priority:_:)` (iOS 15+) | `.onAppear` |
-| `.onSubmit()` (iOS 15+) | Button-based submission |
-| `.onChange(of:)` (0-param, iOS 17+) | `.onChange(of:perform:)` (iOS 14+) |
+| `.onChange(of:)` (0-param / 2-param, iOS 17+) | `.onChange(of:perform:)` / `.onChange(of:) { newValue in }` |
 | `.taskBarItem()` (iOS 17+) | Not available |
 
 ### Data & State
 
-| ❌ Do Not Use | ✅ Use Instead (iOS 14+) |
+| ❌ Do Not Use | ✅ Use Instead (iOS 15+) |
 |---|---|
 | `@Observable` (iOS 17+) | `ObservableObject` + `@Published` |
-| `@State` with struct (iOS 17+) | `@State` with struct — OK on iOS 14+ |
 | `@Bindable` (iOS 17+) | `@StateObject` / `@ObservedObject` |
-| `@Environment(\.dismiss)` (iOS 15+) | Manual dismiss via Coordinator |
 
 ### Previews
 
-| ❌ Do Not Use | ✅ Use Instead (iOS 14+) |
+| ❌ Do Not Use | ✅ Use Instead (iOS 15+) |
 |---|---|
 | `#Preview { }` (iOS 17+) | `PreviewProvider` protocol |
 | `#Preview("Name") { }` (iOS 17+) | `static var previews: some View` |
 
 ### Overlays & Sheets
 
-| ❌ Do Not Use | ✅ Use Instead (iOS 14+) |
+| ❌ Do Not Use | ✅ Use Instead (iOS 15+) |
 |---|---|
-| `.sheet(item:)` (iOS 15+) | `.sheet(isPresented:)` |
-| `.overlay { content }` (closure, iOS 15+) | `.overlay(content)` (view param) |
-| `.fullScreenCover()` (iOS 15+) | `presentDef` via TTBaseUIKit |
+| `.presentationDetents()` (iOS 16+) | `.sheet(isPresented:)` / `.sheet(item:)` or `presentDef` via TTBaseUIKit |
 
 ## UIKit Compatibility
 
 ### Views
 
-| ❌ Do Not Use | ✅ Use Instead (iOS 14+) |
+| ❌ Do Not Use | ✅ Use Instead (iOS 15+) |
 |---|---|
-| `UICollectionLayoutList` (iOS 14+) | OK — but prefer TTBaseUICollectionView |
-| `UISheetPresentationController` (iOS 15+) | `presentDef` via TTBaseUIKit |
-| `UIButton.Configuration` (iOS 15+) | `TTBaseUIButton` |
-| `UITextField.textContentType = .oneTimeCode` (iOS 15+) | Use other `.textContentType` options |
-
-### SnapKit (if used)
-
-| ❌ Do Not Use | ✅ Use Instead (iOS 14+) |
-|---|---|
-| `.priority(.must)` (iOS 15+) | `.priority(.high)` |
-| `.activate(constraints)` (iOS 15+) | `.snp.makeConstraints` |
+| `UIContentUnavailableConfiguration` (iOS 17+) | Custom empty-state view built with TTBaseUIKit |
 
 ## Verification Commands
 
 ```bash
-# Check for iOS 15+ APIs in generated code
-grep -rn "\.task {" Sources/
+# Check for iOS 16+ APIs in generated code
 grep -rn "NavigationStack" Sources/
 grep -rn "#Preview" Sources/
-grep -rn "\.foregroundStyle" Sources/
-
-# Check for iOS 16+ APIs
 grep -rn "\.clipShape(.rect" Sources/
 grep -rn "\.scrollIndicators" Sources/
 grep -rn "@Observable" Sources/
@@ -135,9 +110,9 @@ grep -rn "sensoryFeedback" Sources/
 ## Quick Check
 
 Before shipping any feature:
-1. Search generated code for iOS 15+/16+/17+ patterns above
-2. Build on iOS 14 simulator to catch runtime issues
-3. Use Availability checks where iOS 15+ is truly necessary
+1. Search generated code for iOS 16+/17+ patterns above
+2. Build on iOS 15 simulator to catch runtime issues
+3. Use Availability checks where iOS 16+ is truly necessary
 
 ---
 

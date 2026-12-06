@@ -605,7 +605,7 @@ TTBaseSUIGroup(bg: .white, radius: 8, padding: TTSize.P_CONS_DEF) { }
 - ✅ ViewModel never imports SwiftUI
 - ✅ Every closure uses `[weak self]`
 - ✅ All strings use `XText("key")` or `XTextU("key")`
-- ✅ iOS 14+ APIs only
+- ✅ iOS 15+ APIs only
 - ✅ Chainable extensions: prefer `.pAll()`, `.bg()`, `.corner()`
 - ✅ Body < 40 lines — extract subviews if longer
 - ✅ TTBaseSUI FIRST — only Native SwiftUI when no equivalent exists
@@ -744,8 +744,8 @@ struct BadgeText_Previews: PreviewProvider {
 ### Key Rules for Native SwiftUI
 
 - ✅ Use `TTView`, `TTSize`, `TTFont` tokens for all styling
-- ✅ iOS 14+ APIs only (no `.foregroundStyle()`, no `NavigationStack`, etc.)
-- ✅ Always include `PreviewProvider` for iOS 14-16 compatibility
+- ✅ iOS 15+ APIs only (no `NavigationStack`, `#Preview`, or other iOS 16+/17+ APIs without `@available`)
+- ✅ Always include `PreviewProvider` for iOS 15-16 compatibility
 - ✅ Include marker comment at top of file
 - ✅ When TTBaseSUI has the component → use `/ttb-sui-*` instead
 - ✅ Use `Button` for tappable views — DO NOT use `onTapGesture`
@@ -942,7 +942,7 @@ struct BadgeText_Previews: PreviewProvider {
 
 | Dimension | Weight | Check |
 |-----------|--------|-------|
-| iOS 14+ API | 15% | No iOS 15+/16+/17+ APIs |
+| iOS 15+ API | 15% | No iOS 16+/17+ APIs |
 | TTBaseUIKit Compliance | 20% | All components, no raw UIKit |
 | Config Tokens | 15% | TTView/TTSize/TTFont everywhere |
 | MVVM Separation | 15% | ViewModel pure, VC thin |

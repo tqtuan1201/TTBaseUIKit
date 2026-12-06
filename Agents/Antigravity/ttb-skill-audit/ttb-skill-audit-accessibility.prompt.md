@@ -99,7 +99,7 @@ if UIAccessibility.isReduceMotionEnabled {
 }
 ```
 
-## iOS 14+ Accessibility APIs
+## iOS 15+ Accessibility APIs
 
 | API | Use |
 |-----|-----|

@@ -1,0 +1,31 @@
+{
+  "context": {
+    "key": "unpaired",
+    "link": "usb"
+  },
+  "description": "helloAck asking to pair (USB)",
+  "encodeExact": true,
+  "expect": "ok",
+  "frame": {
+    "flags": 2,
+    "payloadJson": {
+      "appInfo": {
+        "build": "42",
+        "bundleId": "vn.example.app",
+        "version": "3.0.0"
+      },
+      "deviceId": "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE",
+      "deviceName": "iPhone của Tuấn",
+      "isSimulator": false,
+      "model": "iPhone18,2",
+      "needsPair": true,
+      "nonceD": "sLGys7S1tre4ubq7vL2+vw==",
+      "osVersion": "27.0",
+      "pid": 20648,
+      "sessionId": "9F2C0000-0000-4000-8000-0000000000A1"
+    },
+    "seq": 0,
+    "type": 2
+  },
+  "name": "04-helloAck-needsPair"
+}

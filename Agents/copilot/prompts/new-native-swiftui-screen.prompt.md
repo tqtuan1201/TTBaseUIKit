@@ -13,23 +13,20 @@ Scaffold a native SwiftUI screen using standard SwiftUI components with TTBaseUI
 - Wrap screen in `SUIBaseView` for navigation (title, back button, tab bar control)
 - Use **100% standard SwiftUI** for content: `Text`, `VStack`, `HStack`, `Button`, `Image`, `ScrollView`, `LazyVStack`, etc.
 - Design tokens only: `XView.*.toColor()`, `XSize.*`, `XFont.*`
-- iOS 14+ API only — see API table below
+- iOS 15+ API only — see API table below
 - Localization: `XTextU("Key")` for nav titles, `XText("Key")` for content
-- `.onAppear { Task { await ... } }` for async work (NOT `.task { }`)
+- `.task { await ... }` for async work (or `.onAppear { Task { } }`)
 
-### iOS 14+ API (MANDATORY)
-| ❌ Avoid | ✅ Use Instead (iOS 14+) |
+### iOS 15+ API (MANDATORY)
+| ❌ Avoid | ✅ Use Instead (iOS 15+) |
 |---|---|
 | `NavigationStack { }` (iOS 16+) | `SUIBaseView` (for screens) |
-| `foregroundStyle()` (iOS 15+) | `foregroundColor()` |
 | `clipShape(.rect(cornerRadius:))` (iOS 16+) | `clipShape(RoundedRectangle(cornerRadius:))` |
 | `navigationDestination(for:)` (iOS 16+) | `NavigationLink(destination:)` |
 | `.scrollIndicators(.hidden)` (iOS 16+) | `ScrollView(showsIndicators: false)` |
 | `#Preview { }` (iOS 17+) | `PreviewProvider` protocol |
-| `.topBarLeading/.topBarTrailing` (iOS 15+) | `.navigationBarLeading/.navigationBarTrailing` |
-| `.task { }` (iOS 15+) | `.onAppear { Task { } }` |
+| `.topBarLeading/.topBarTrailing` (iOS 17+) | `.navigationBarLeading/.navigationBarTrailing` |
 | `@Observable` (iOS 17+) | `ObservableObject` + `@Published` + `@StateObject` |
-| `overlay { content }` (iOS 15+ closure) | `overlay(content)` (iOS 14 view param) |
 | `onChange` (0-param, iOS 17+) | `onChange(of:) { newValue in }` |
 | `contentTransition()` (iOS 16+) | `.animation(.default, value:)` |
 | `sensoryFeedback()` (iOS 17+) | `UIImpactFeedbackGenerator` |
@@ -126,8 +123,8 @@ struct {Name}Screen: View {
             }
             .background(XView.viewBgColor.toColor())
         }
-        .onAppear {
-            Task { await viewModel.fetchData() }
+        .task {
+            await viewModel.fetchData()
         }
     }
 }

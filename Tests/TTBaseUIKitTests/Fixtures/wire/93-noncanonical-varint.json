@@ -1,0 +1,22 @@
+{
+  "context": {
+    "key": "none",
+    "link": "usb"
+  },
+  "description": "seq encoded as 0x81 0x00 (2 bytes for value 1)",
+  "encodeExact": false,
+  "expect": {
+    "error": "nonCanonicalVarint"
+  },
+  "frame": {
+    "flags": 0,
+    "payloadJson": {
+      "appState": "active",
+      "mainLagMs": 0,
+      "t": 1796196754413
+    },
+    "seq": 1,
+    "type": 5
+  },
+  "name": "93-noncanonical-varint"
+}

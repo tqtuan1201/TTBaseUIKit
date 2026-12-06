@@ -4,26 +4,27 @@
 //
 //  Created by TuanTruong on 2026-07-13.
 //  Camera-based QR scanner for pairing with TTBDebugPlus — scans the
-//  `ttbdebug://<host>:<port>` code shown in the macOS app's Connection Health tab.
+//  `ttbdebug://pair?...` code from the macOS app's Pairing sheet (PROTOCOL.md §6).
+//  Feed the result to `TTDebugBridge.pair(fromQR:)`.
+//
+//  DEBUG builds only (AC-C6 = B): release builds never touch the camera, so the
+//  host app needs no camera justification for TTBaseUIKit.
 //
 
-#if canImport(SwiftUI) && canImport(AVFoundation)
+#if DEBUG && canImport(SwiftUI) && canImport(AVFoundation) && !os(tvOS)
 import SwiftUI
 import AVFoundation
 import UIKit
 
-// MARK: - QR Scanner View (iOS 14+)
+// MARK: - QR Scanner View
 /// Presents a live camera preview and calls `onCodeScanned` the first time a QR code is
 /// detected. Caller is responsible for dismissing the view after handling the result
 /// (this view also dismisses itself after a successful scan).
-@available(iOS 14.0, *)
 public struct QRScannerView: View {
     public var onCodeScanned: (String) -> Void
     /// Optional: called when the user cancels (close button). Scanner also dismisses itself.
     public var onCancel: (() -> Void)?
-    /// `presentationMode` (not `@Environment(\.dismiss)`) — this module's DebugBridge
-    /// views target iOS 14+, and `\.dismiss` requires iOS 15.
-    @Environment(\.presentationMode) private var presentationMode
+    @Environment(\.dismiss) private var dismiss
     @State private var torchOn = false
 
     public init(onCodeScanned: @escaping (String) -> Void, onCancel: (() -> Void)? = nil) {
@@ -35,7 +36,7 @@ public struct QRScannerView: View {
         ZStack {
             QRScannerRepresentable(torchOn: torchOn) { code in
                 onCodeScanned(code)
-                presentationMode.wrappedValue.dismiss()
+                dismiss()
             }
             .ignoresSafeArea()
 
@@ -43,7 +44,7 @@ public struct QRScannerView: View {
                 HStack {
                     Button(action: {
                         onCancel?()
-                        presentationMode.wrappedValue.dismiss()
+                        dismiss()
                     }) {
                         Image(systemName: "xmark.circle.fill")
                             .font(.system(size: 28))
@@ -76,7 +77,6 @@ public struct QRScannerView: View {
 
 // MARK: - UIViewControllerRepresentable bridge
 
-@available(iOS 14.0, *)
 private struct QRScannerRepresentable: UIViewControllerRepresentable {
     var torchOn: Bool
     var onCodeScanned: (String) -> Void
@@ -94,7 +94,6 @@ private struct QRScannerRepresentable: UIViewControllerRepresentable {
 
 // MARK: - Capture Controller
 
-@available(iOS 14.0, *)
 final class QRScannerViewController: UIViewController, AVCaptureMetadataOutputObjectsDelegate {
     var onCodeScanned: ((String) -> Void)?
     private let session = AVCaptureSession()

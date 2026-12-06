@@ -128,17 +128,15 @@ else
     echo "Checking files: $MODIFIED_FILES"
     echo ""
 
-    # iOS 14+ API Check
-    IOS_VIOLATIONS=$(grep -rn "\.task {" $MODIFIED_FILES 2>/dev/null | grep -v "\.onAppear.*{.*Task" || echo "")
-    IOS_VIOLATIONS+=$(grep -rn "NavigationStack" $MODIFIED_FILES 2>/dev/null || echo "")
+    # iOS 15+ API Check (flags iOS 16+/17+ APIs)
+    IOS_VIOLATIONS=$(grep -rn "NavigationStack" $MODIFIED_FILES 2>/dev/null || echo "")
     IOS_VIOLATIONS+=$(grep -rn "#Preview {" $MODIFIED_FILES 2>/dev/null || echo "")
-    IOS_VIOLATIONS+=$(grep -rn "\.foregroundStyle" $MODIFIED_FILES 2>/dev/null || echo "")
     IOS_VIOLATIONS+=$(grep -rn "@Observable" $MODIFIED_FILES 2>/dev/null || echo "")
 
     if [[ -z "$IOS_VIOLATIONS" ]]; then
-        echo -e "  iOS 14+ API          ${GREEN}✅ PASS${NC}"
+        echo -e "  iOS 15+ API          ${GREEN}✅ PASS${NC}"
     else
-        echo -e "  iOS 14+ API          ${RED}❌ FAIL${NC}"
+        echo -e "  iOS 15+ API          ${RED}❌ FAIL${NC}"
         echo "$IOS_VIOLATIONS" | head -5
     fi
 

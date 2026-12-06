@@ -36,7 +36,7 @@ These rules override any older examples in this prompt:
 8. **`@StateObject` for owned ViewModels, `@ObservedObject` for injected ViewModels**. Do not instantiate observable objects inside `body`.
 9. **Use `[weak self]` in every escaping closure inside classes/ViewModels/coordinators/services**. SwiftUI `View` structs should call injected closures/private methods without strongly capturing reference objects.
 10. **Keep `body` under 40 lines**. Extract private computed subviews, helper methods, or private `View` structs.
-11. **iOS 14+ only**: no `.task`, `NavigationStack`, `#Preview`, `.foregroundStyle()`, `AsyncImage`, or other iOS 15+ APIs.
+11. **iOS 15+ only**: no `NavigationStack`, `#Preview`, `@Observable`, or other iOS 16+/17+ APIs without `@available`.
 12. **Accessibility is mandatory**: use `.accessibilityLabel(XText(...))` and `.accessibilityHint(XText(...))` for interactive or non-obvious UI.
 
 ## Text Component Pattern
@@ -167,7 +167,7 @@ struct {Name}Text_Previews: PreviewProvider {
 1. **100% native SwiftUI primitives** — no `TTBaseSUI*`, `SUIBaseView`, or `TTBaseNavigationLink` wrappers in `/native-*` components
 2. **TTBaseUIKit tokens + chainable modifiers**: `TTView.*.toColor()`, `TTSize.*`, `TTFont.*`, `.pAll()`, `.bg()`, `.corner()`, `.baseShadow()`, `.size()`
 3. **Text hierarchy**: HEADER_H (heading) > TITLE_H (body) > SUB_TITLE_H (caption) > SUB_SUB_TITLE_H (badge)
-4. **iOS 14+**: `.foregroundColor()` NOT `.foregroundStyle()`
+4. **iOS 15+**: `.foregroundColor()` or `.foregroundStyle()`; no iOS 16+/17+ APIs without `@available`
 5. **Line limiting**: pass `numberOfLines` param for truncation
 6. **Badge styles**: `.default`, `.success`, `.warning`, `.error` using TTBaseUIKit status colors
 7. **PreviewProvider** at bottom

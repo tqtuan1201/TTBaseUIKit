@@ -1,1426 +1,712 @@
 //
 //  TTDebugBridge.swift
-//  TTBaseUIKit
+//  TTBaseUIKit — DebugBridge 3.0
 //
-//  Created by TuanTruong on 2026-03-27.
-//  Main entry point for iOS → macOS debug communication
+//  Public facade of the bridge to the TTBDebugPlus Mac app (2-TECH_DESIGN.md §8).
+//  Every call is safe from any thread. Transport, session, ring buffer and pairing
+//  storage live behind this file (Transport/, Session/, Storage/, Capture/).
+//
+//  Status: B8 — API surface is final. `start()` opens the loopback listener; connections go
+//  to `SessionCore` (handshake, USB pairing, HMAC, seq). State: `.listening` → `.live(peer)`
+//  once a Mac finished `hello`. Pairing secrets live in the Keychain (`PairingStore`).
+//  Records go to `Outbox`: batched, written to `current.ring`, sent to every Mac after its
+//  `resume` (resend from the ring on reconnect, `prev.ring` replay after a crash).
+//  B6: `HeartbeatEmitter` (heartbeat + main watchdog, 1 s while a Mac is live) and
+//  `LifecycleObserver` (background → `bye{suspended}`, listener closed → `.suspended`;
+//  foreground → listener opens again).
+//  B7: in the Simulator the bound port is published in a rendezvous file on the Mac
+//  (`SimulatorRendezvous`); removed when the listener closes.
+//  B8: `PerformanceSampler` (perfMetrics every 2 s + deviceInfo while a Mac is live),
+//  `ScreenshotService` (media: drawn on main, JPEG off main) and `CommandHandler`
+//  (`ping`, `setAppearance`), routed from `SessionCore.onMessage` by `IncomingRouter`.
+//  B9: `RemotePaths` — LAN listener on every interface + Bonjour `_ttbdebug._tcp` once a Mac
+//  was paired by QR, and one `RelayLink` per paired Mac with a relay URL. `start()` is
+//  idempotent and serialised (`controlLock`, EC-15) and removes the 2.x defaults once
+//  (`LegacyCleanup`, AC-37).
 //
 
+#if canImport(UIKit) && !os(watchOS)
 import Foundation
-import Network
 import UIKit
 import os
 
-// MARK: - DebugBridgeLog
+public enum TTDebugBridge {
+    // MARK: Types
 
-/// Unified-logging output for the DebugBridge module, filterable in Console.app by subsystem
-/// `com.ttbdebug.bridge` — separate from `TTBaseFunc.printLog` (SDK-wide, plain `print`, used
-/// well beyond this module) so integrators can isolate DebugBridge diagnostics from the rest
-/// of the app's log noise. Calls through to the existing `TTBaseFunc.printLog` too, so nothing
-/// about current Xcode console output changes — this only adds a second, filterable channel.
-enum DebugBridgeLog {
-    private static let logger = Logger(subsystem: "com.ttbdebug.bridge", category: "connection")
-
-    static func log(_ message: String) {
-        TTBaseFunc.shared.printLog(object: message)
-        logger.debug("\(message, privacy: .public)")
+    /// How the device reaches the Mac.
+    public enum Path: String, Equatable, Sendable, CaseIterable {
+        case usb, simulator, lan, relay
     }
-}
 
-// MARK: - RelayPairingInfo (Phase 8)
+    /// The Mac on the other end of a live session.
+    public struct Peer: Equatable, Sendable {
+        public var macId: UUID?
+        public var macName: String
+        public var path: Path
 
-/// Parsed contents of a `ttbdebug://pair?type=relay&...` QR code — see
-/// `TTDebugBridge.parseRelayPairingQR(_:)` / `applyRelayConfig(_:)`. `environment`/`token`/
-/// `useTLS` are reserved for future use (multi-environment relay selection, authenticated
-/// relays) — parsed and persisted today even though no behavior reads them yet, so a future
-/// SDK version can start acting on them without requiring another QR format change.
-public struct RelayPairingInfo: Codable, Equatable {
-    public let host: String
-    public let port: UInt16
-    public let environment: String?
-    public let token: String?
-    public let useTLS: Bool?
-    public let schemaVersion: Int
-
-    public init(
-        host: String,
-        port: UInt16,
-        environment: String? = nil,
-        token: String? = nil,
-        useTLS: Bool? = nil,
-        schemaVersion: Int = 1
-    ) {
-        self.host = host
-        self.port = port
-        self.environment = environment
-        self.token = token
-        self.useTLS = useTLS
-        self.schemaVersion = schemaVersion
-    }
-}
-
-// MARK: - Pairing QR Result
-
-/// Outcome of `TTDebugBridge.handlePairingQRPayload(_:)` — shared by Debug Bridge panel
-/// Scan QR and TTBaseDebugKit menu → **SCAN QR CODE**.
-public enum PairingQRResult: Equatable {
-    /// `ttbdebug://pair?type=relay&...` — relay host/port applied and persisted.
-    case relayConfigured(host: String, port: UInt16)
-    /// `ttbdebug://<host>:<port>` or bare `host:port` — manual LAN connect started.
-    case lanConnected(host: String, port: UInt16)
-    /// Payload could not be recognized as any supported pairing format.
-    case invalid
-
-    /// Short user-facing message for toasts / banners.
-    public var userMessage: String {
-        switch self {
-        case .relayConfigured(let host, let port):
-            return "Relay configured: \(host):\(port) — saved for future launches"
-        case .lanConnected(let host, let port):
-            return "Connecting to \(host):\(port)…"
-        case .invalid:
-            return "Invalid QR code. Scan the pairing QR from TTBDebugPlus → Connection Health or Settings → Relay."
+        public init(macId: UUID?, macName: String, path: Path) {
+            self.macId = macId
+            self.macName = macName
+            self.path = path
         }
     }
 
-    public var isSuccess: Bool {
-        switch self {
-        case .relayConfigured, .lanConnected: return true
-        case .invalid: return false
+    public enum Failure: Error, Equatable, Sendable {
+        /// Every port in `Config.portRange` is taken (EC-3).
+        case noFreePort(ClosedRange<UInt16>)
+    }
+
+    public enum State: Equatable, Sendable {
+        /// `start()` not called, or `stop()` called.
+        case idle
+        /// Listener open, no Mac yet.
+        case listening(port: UInt16)
+        case live(Peer)
+        /// The app went to the background: every Mac heard `bye{suspended}` and the listener
+        /// is closed until the app comes back (AC-13, EC-7).
+        case suspended
+        case failed(Failure)
+    }
+
+    public enum LogLevel: String, Equatable, Sendable, CaseIterable {
+        case debug, info, notice, warning, error, fault
+    }
+
+    /// One HTTP exchange for `logAPI(_:)`. Bodies are cut at `Config.maxInlineBody`.
+    public struct APIRecord: Sendable {
+        public var id: UUID
+        public var date: Date
+        public var method: String
+        public var url: String
+        public var requestHeaders: [String: String]
+        public var requestBody: Data?
+        public var status: Int?
+        public var responseHeaders: [String: String]?
+        public var responseBody: Data?
+        public var duration: TimeInterval?
+        public var error: String?
+
+        public init(id: UUID = UUID(),
+                    date: Date = Date(),
+                    method: String,
+                    url: String,
+                    requestHeaders: [String: String] = [:],
+                    requestBody: Data? = nil,
+                    status: Int? = nil,
+                    responseHeaders: [String: String]? = nil,
+                    responseBody: Data? = nil,
+                    duration: TimeInterval? = nil,
+                    error: String? = nil) {
+            self.id = id
+            self.date = date
+            self.method = method
+            self.url = url
+            self.requestHeaders = requestHeaders
+            self.requestBody = requestBody
+            self.status = status
+            self.responseHeaders = responseHeaders
+            self.responseBody = responseBody
+            self.duration = duration
+            self.error = error
         }
     }
-}
 
-// MARK: - TTDebugBridge
-/// Singleton bridge that connects the iOS app to macOS TTBDebugPlus instances.
-/// Discovers macOS services via Bonjour, establishes TCP streams, and sends logs.
-///
-/// Usage:
-/// ```swift
-/// // In AppDelegate or LogViewHelper configuration
-/// #if DEBUG
-/// TTDebugBridge.shared.start()
-/// #endif
-/// ```
-public final class TTDebugBridge {
-    
-    public static let shared = TTDebugBridge()
-    
-    // MARK: - Configuration
-    public struct Config {
-        public var serviceType: String = "_ttbdebug._tcp"
-        public var serviceDomain: String = "local"
-        public var heartbeatInterval: TimeInterval = 5.0
-        public var reconnectMaxDelay: TimeInterval = 30.0
-        public var maxBufferedMessages: Int = 200
-        public var isShowMessageLog: Bool = false
-        public var sdkVersion: String = "4.2.0"
-        public var isEnabled: Bool = true
-        
-        /// Show an in-app toast (NoticeView) when the bridge connects or disconnects.
-        /// Set to `false` to suppress the popup. Defaults to `true`.
-        public var showStateNotice: Bool = true
+    /// A Mac this device trusts (paired by QR or over USB).
+    public struct PairedMac: Equatable, Sendable, Identifiable {
+        public var id: UUID { macId }
+        public var macId: UUID
+        public var macName: String
+        public var pairedAt: Date
 
-        /// Optional Relay Server address (Phase 3) — set both to also connect to a relay
-        /// alongside normal Bonjour discovery, for testers not on the same LAN as the Mac
-        /// (remote/WFH). Get these from TTBDebugPlus → Settings → Relay → Relay Server.
-        /// This is mechanically identical to calling `connectManually(host:port:)` yourself;
-        /// it's just wired in automatically on `start()` for convenience.
-        ///
-        /// Instead of hardcoding these, consider `applyRelayConfig(fromQRPayload:)` (Phase 8) —
-        /// scanned once from TTBDebugPlus's Settings QR, persisted across launches, changeable
-        /// without a rebuild. Explicit values set here always take priority over a persisted
-        /// scan (see `applyRelayConfig`'s docs).
-        public var relayHost: String?
-        public var relayPort: UInt16?
-
-        public init() {}
+        // Written out: the module's global `==(Date, Date)` (Date+Config.swift) makes the
+        // synthesized one ambiguous and crashes SILGen.
+        public static func == (lhs: PairedMac, rhs: PairedMac) -> Bool {
+            lhs.macId == rhs.macId && lhs.macName == rhs.macName
+                && lhs.pairedAt.compare(rhs.pairedAt) == .orderedSame
+        }
     }
 
-    public var config = Config()
-    
-    // MARK: - State
-    public enum BridgeState: String, Sendable {
-        case idle = "Idle"
-        case browsing = "Browsing"
-        case connecting = "Connecting"
-        case connected = "Connected"
-        case disconnected = "Disconnected"
-        /// iOS denied (or hasn't yet granted) this app's "Local Network" privacy permission —
-        /// Bonjour can never succeed until the user grants it in Settings. Distinct from
-        /// `.disconnected` so UI can show a precise message + a direct link to Settings
-        /// instead of the usual "check your Wi-Fi" hints.
-        case permissionDenied = "Permission Denied"
+    public enum PairError: Error, Equatable, Sendable {
+        /// Not a `ttbdebug://pair?...` code, or a field is missing / malformed.
+        case invalidCode
+        /// The code is older than 5 minutes — ask the Mac for a new one.
+        case expired
+        /// The Mac speaks a newer pairing version than this SDK.
+        case unsupportedVersion
     }
-    
-    public private(set) var state: BridgeState = .idle
-    /// Single-slot callback — assigning it twice silently discards the first assignment. Fine
-    /// for a single observer; if more than one part of your app needs to observe state, use
-    /// `addStateObserver(_:)` instead (or `.ttDebugBridgeStateDidChange` via NotificationCenter,
-    /// which this already posts alongside this closure).
-    public var onStateChange: ((BridgeState) -> Void)?
 
-    /// Independent observers, keyed by the token `addStateObserver` returns — unlike
-    /// `onStateChange`, registering a second one doesn't discard the first. ONLY mutated on
-    /// `queue`; `_updateState` reads it on `queue` too before hopping to main, so no lock needed.
-    private var stateObservers: [UUID: (BridgeState) -> Void] = [:]
+    // MARK: Lifecycle
 
-    /// Registers an additional state observer, called on the main thread alongside
-    /// `onStateChange` on every state change. Returns a token — pass it to
-    /// `removeStateObserver(_:)` to unregister.
+    /// Opens the bridge. Calling it again with the same config does nothing; with a different
+    /// config it restarts. Safe to call from several threads at once (EC-15).
+    public static func start(_ config: Config = Config()) {
+        BridgeRuntime.shared.start(config)
+    }
+
+    /// Closes the bridge and every session. State goes back to `.idle`.
+    public static func stop() {
+        BridgeRuntime.shared.stop()
+    }
+
+    /// Stops, then starts again with the last config (the default one if `start` was never
+    /// called). The status screen's Start / Retry: `start` with the same config is a no-op,
+    /// so it cannot leave `.failed` on its own.
+    public static func restart() {
+        BridgeRuntime.shared.restart()
+    }
+
+    /// Latest state.
+    public static var state: State { BridgeRuntime.shared.state }
+
+    /// Current state first, then every change. Each access returns a new stream;
+    /// it ends when the consuming task is cancelled.
+    public static var states: AsyncStream<State> { BridgeRuntime.shared.makeStateStream() }
+
+    // MARK: Logging
+
+    /// Sends one console line to the Mac. Cheap on the calling thread (AC-24).
+    public static func log(_ message: String,
+                           level: LogLevel = .debug,
+                           subsystem: String? = nil,
+                           category: String? = nil,
+                           file: String = #fileID,
+                           line: Int = #line) {
+        ConsoleCapture.record(message, level: level, subsystem: subsystem, category: category,
+                              file: file, line: line)
+    }
+
+    /// Sends one HTTP exchange to the Mac (AC-17, AC-24).
+    public static func logAPI(_ record: APIRecord) {
+        let config = BridgeRuntime.shared.config
+        APICapture.record(record, maxInlineBody: config.maxInlineBody, redactedHeaders: config.redactedHeaders)
+    }
+
+    // MARK: Pairing
+
+    /// Pairs with the Mac whose QR (`ttbdebug://pair?...`) was scanned.
     @discardableResult
-    public func addStateObserver(_ observer: @escaping (BridgeState) -> Void) -> UUID {
-        let token = UUID()
-        queue.async { [self] in stateObservers[token] = observer }
-        return token
+    public static func pair(fromQR code: String) throws -> PairedMac {
+        try BridgeRuntime.shared.pair(fromQR: code)
     }
 
-    /// Unregisters an observer previously added via `addStateObserver(_:)`. No-op if the token
-    /// is unknown (already removed, or never registered).
-    public func removeStateObserver(_ token: UUID) {
-        queue.async { [self] in stateObservers.removeValue(forKey: token) }
+    /// Forgets a Mac. Its next connection over LAN/relay needs a new QR.
+    public static func unpair(macId: UUID) {
+        BridgeRuntime.shared.unpair(macId: macId)
     }
 
-    /// Persisted across launches — true once this app has connected to TTBDebugPlus at least
-    /// once. Lets UI (e.g. `DebugBridgeStatusView`'s first-run checklist) distinguish "never
-    /// tried" from "used to work, currently disconnected".
-    public var hasEverConnected: Bool {
-        UserDefaults.standard.bool(forKey: Self.hasEverConnectedKey)
+    public static var pairedMacs: [PairedMac] { BridgeRuntime.shared.pairedMacs }
+}
+
+// MARK: - Runtime
+
+/// Shared mutable state behind the facade. Guarded by one lock; never blocks on I/O.
+final class BridgeRuntime: @unchecked Sendable {
+    static let shared = BridgeRuntime()
+
+    /// A finished capture, before batching/encoding (the session batches console lines, B5).
+    enum Record: Sendable {
+        case console(Wire.ConsoleRecord)
+        case api(Wire.APILog)
+        /// B8: `PerformanceSampler`, every 2 s while a Mac is live.
+        case perf(Wire.PerfMetrics)
+        /// B8: once per activation; the Outbox fills `droppedRecords` from the ring.
+        case device(Wire.DeviceInfo)
     }
-    private static let hasEverConnectedKey = "TTDebugBridge.hasEverConnected"
-    
-    /// Current reconnect attempt count (exposed for diagnostics)
-    public var currentReconnectAttempt: Int { reconnectAttempt }
-    
-    // MARK: - Private
-    private var browser: NWBrowser?
-    /// Strong references to active NWConnections keyed by Bonjour endpoint description.
-    /// ONLY mutated on `queue`.
-    private var connections: [String: NWConnection] = [:]
-    private var readyEndpointKeys: Set<String> = []
-    private var heartbeatTimer: Timer?
-    private var reconnectAttempt: Int = 0
-    /// Serial queue. ALL mutable state reads/writes happen here. No exceptions.
-    private let queue = DispatchQueue(label: "com.ttbdebug.bridge", qos: .utility)
-    private var messageBuffer: [Data] = []
-    private let deviceId: String
-    /// Monotonically increasing IDs to track connection generations per endpoint.
-    private var connectionGenerations: [String: UInt64] = [:]
-    /// Pending "still waiting after grace period" escalation, keyed by endpoint.
-    /// `.waiting` is Network.framework's own signal that a path may recover on its
-    /// own (brief Wi-Fi blip/AP roam) — we only escalate to teardown+reconnect if
-    /// it hasn't resolved within `waitingGracePeriod`.
-    private var waitingGraceWorkItems: [String: DispatchWorkItem] = [:]
-    private static let waitingGracePeriod: TimeInterval = 8.0
 
-    /// Last time a `heartbeat_ack` was received per ready endpoint. Only populated once an
-    /// endpoint has proven it supports acks — an endpoint with no entry is either still
-    /// waiting for its first ack or talking to a pre-2026-07-13 macOS app that never sends
-    /// one, and is deliberately NOT enforced (backward compatibility). Only an endpoint that
-    /// WAS acking and then goes silent is treated as stale.
-    private var lastAckReceivedAt: [String: Date] = [:]
-    /// heartbeat_ack must arrive within this many heartbeat intervals or the endpoint is
-    /// dropped and reconnected — several multiples avoid false positives from an ack that's
-    /// simply queued behind other traffic.
-    private static let ackStaleMultiplier: Double = 3.0
+    /// Where finished records go. `start()` installs the `Outbox`; tests may install their own.
+    /// `nil` (ring could not be opened, or a facade test) → records are dropped.
+    typealias Sink = @Sendable (Record) -> Void
 
-    /// Network path monitor for detecting Wi-Fi / cellular / VPN changes
-    private var pathMonitor: NWPathMonitor?
-    private var lastPathStatus: NWPath.Status?
-    /// Diagnostics timer — fires periodically while NOT connected
-    private var diagnosticTimer: Timer?
-    /// App foreground/background lifecycle observers (registered while started).
-    private var appLifecycleObservers: [NSObjectProtocol] = []
-    
-    private init() {
-        if let savedId = UserDefaults.standard.string(forKey: "TTDebugBridge.deviceId") {
-            deviceId = savedId
+    private let lock = NSLock()
+    private var _state: TTDebugBridge.State = .idle
+    private var _config = TTDebugBridge.Config()
+    private var _started = false
+    private var _sink: Sink?
+    private var _port: UInt16?
+    private var _peers: [TTDebugBridge.Peer] = []
+    private var continuations: [UUID: AsyncStream<TTDebugBridge.State>.Continuation] = [:]
+    private var listener: DebugListener?
+    private var connectionHandler: ((DebugConnection) -> Void)?
+    private var core: SessionCore?
+    /// Ring + sender, made on the first `start()` and kept for the app run (one session).
+    private var outbox: Outbox?
+    /// Heartbeats of the current core (B6).
+    private var emitter: HeartbeatEmitter?
+    /// CPU / RAM / FPS of the current core (B8), running while a Mac is live.
+    private var sampler: PerformanceSampler?
+    /// Foreground / background. Made on main by `start()`, dropped by `stop()`.
+    private var lifecycle: LifecycleObserver?
+    private var _appState: Wire.AppState = .active
+    /// In the background: sessions said `bye{suspended}`, listener closed.
+    private var _suspended = false
+    /// nil = no lifecycle handling (facade tests).
+    private let lifecycleEnvironment: LifecycleEnvironment?
+    /// Simulator only (B7): where the Mac learns the port. nil on a device / in facade tests.
+    /// Used on the session queue.
+    let rendezvous: SimulatorRendezvous?
+    /// `false` keeps unit tests of the facade off the network.
+    private let opensListener: Bool
+    /// Where `current.ring` / `prev.ring` live (tests use a temporary folder).
+    let ringDirectory: URL
+    let store: PairingStore
+    /// One per app run; the Mac resumes against it (PROTOCOL.md §7.2).
+    let sessionId = UUID()
+    /// LAN + relay (B9). nil in facade tests.
+    let remote: RemotePaths?
+    /// Serialises start / stop / background / foreground so concurrent calls cannot interleave
+    /// (EC-15). Recursive: `resetForTesting` may run inside a test's `start`. Never held while
+    /// waiting on the session queue or main.
+    private let controlLock = NSRecursiveLock()
+    /// Shown when a Mac pairs over USB / Simulator (AC-26). Tests set it to nil.
+    var toastPresenter: ((TTDebugBridge.PairedMac) -> Void)? = { PairToast.show(macName: $0.macName) }
+
+    init(opensListener: Bool = true, store: PairingStore = .shared,
+         ringDirectory: URL = RingStore.defaultDirectory,
+         lifecycle: LifecycleEnvironment? = .system,
+         rendezvousEnvironment: [String: String]? = BridgeRuntime.simulatorEnvironment,
+         advertisesLAN: Bool = true) {
+        self.opensListener = opensListener
+        remote = opensListener ? RemotePaths(advertises: advertisesLAN, deviceId: { [store] in store.deviceId }) : nil
+        self.lifecycleEnvironment = opensListener ? lifecycle : nil
+        self.store = store
+        self.ringDirectory = ringDirectory
+        if opensListener, let env = rendezvousEnvironment {
+            rendezvous = SimulatorRendezvous.fromEnvironment(env, deviceId: { [store] in store.deviceId })
         } else {
-            let newId = UUID().uuidString
-            UserDefaults.standard.set(newId, forKey: "TTDebugBridge.deviceId")
-            deviceId = newId
+            rendezvous = nil
         }
     }
-    
-    // MARK: - Public API
-    
-    public func start() {
-        queue.async { [self] in
-            guard config.isEnabled else { return }
-            guard state == .idle || state == .disconnected else { return }
-            _applyPersistedRelayConfigIfNeeded()
-            _validateInfoPlistConfiguration()
-            _updateState(.browsing)
-            _startBrowsing()
-            _startPathMonitor()
-            _startDiagnosticTimer()
-            _logNetworkInfo()
-            DispatchQueue.main.async { [weak self] in
-                self?._registerAppLifecycleObservers()
+
+    /// The process environment in the Simulator, nil on a device.
+    static var simulatorEnvironment: [String: String]? {
+        #if targetEnvironment(simulator)
+        return ProcessInfo.processInfo.environment
+        #else
+        return nil
+        #endif
+    }
+
+    /// A listener on the configured range. With a rendezvous file the port does not have to be
+    /// in the range, so a full range falls back to a system-picked port.
+    private func makeListener(_ config: TTDebugBridge.Config) -> DebugListener {
+        DebugListener(ports: config.portRange, anyPortWhenFull: rendezvous != nil)
+    }
+
+    /// Removes the rendezvous file once the listener is gone (session queue, after any event
+    /// already being handled).
+    private func withdrawRendezvous() {
+        guard let rendezvous else { return }
+        DebugTransport.sessionQueue.async { rendezvous.withdraw() }
+    }
+
+    var state: TTDebugBridge.State { lock.locked { _state } }
+    var config: TTDebugBridge.Config { lock.locked { _config } }
+    var isStarted: Bool { lock.locked { _started } }
+
+    func start(_ config: TTDebugBridge.Config) {
+        controlLock.lock()
+        defer { controlLock.unlock() }
+        if lock.locked({ _started && _config == config }) { return } // EC-15: same config = no-op
+        if opensListener { LegacyCleanup.run() }
+        let made = opensListener ? makeListener(config) : nil
+        let newCore = opensListener ? makeCore(config) : nil
+        let box = opensListener ? makeOutbox(config) : nil
+        if let newCore { box?.attach(newCore) }
+        let (old, oldCore): (DebugListener?, SessionCore?) = lock.locked {
+            _config = config
+            _started = true
+            _suspended = false
+            _port = nil
+            _peers = []
+            // A ring that failed to open must not leave the old (closed) outbox as the sink.
+            if opensListener { _sink = box.map { b in { b.submit($0) } } }
+            defer { listener = made; core = newCore }
+            return (listener, core)
+        }
+        if let oldCore { oldCore.queue.async { oldCore.closeAll(reason: .stopped) } }
+        old?.cancel()
+        refreshRemote()
+        guard let made else { return }
+        wire(made)
+        installLifecycle()
+    }
+
+    /// Events + connections of a new listener, then opens it.
+    private func wire(_ made: DebugListener) {
+        made.onEvent = { [weak self, weak made] event in
+            guard let self, let made else { return }
+            // Checked under the same lock as the write, so a late event cannot undo stop().
+            var current = false
+            self.updateState { () -> TTDebugBridge.State? in
+                guard self.listener === made, self._started else { return nil }
+                current = true
+                switch event {
+                case .ready(let port):
+                    self._port = port
+                    return self.derivedState
+                case .failed(let failure):
+                    self._port = nil
+                    return .failed(failure)
+                }
             }
-            DebugBridgeLog.log("[TTDebugBridge] 🔍 Started browsing for debug services...")
-        }
-    }
-
-    public func stop() {
-        queue.async { [self] in
-            _teardownConnection()
-            _stopBrowsing()
-            _stopPathMonitor()
-            _stopDiagnosticTimer()
-            messageBuffer.removeAll()
-            reconnectAttempt = 0
-            _updateState(.idle)
-            DispatchQueue.main.async { [self] in
-                heartbeatTimer?.invalidate()
-                heartbeatTimer = nil
-                _removeAppLifecycleObservers()
+            // On the session queue: a `stop()` racing this queues its withdraw after it.
+            guard current, let rendezvous = self.rendezvous else { return }
+            switch event {
+            case .ready(let port): rendezvous.publish(port: port)
+            case .failed: rendezvous.withdraw()
             }
-            DebugBridgeLog.log("[TTDebugBridge] ⏹ Bridge stopped")
         }
-    }
-
-    // MARK: - Public API: Manual Connect (fallback when Bonjour/mDNS is blocked)
-
-    /// Manually connect to a specific macOS instance by host/IP and port, bypassing Bonjour
-    /// discovery entirely. Use as a fallback when mDNS is blocked (corporate networks, some
-    /// VPNs/client-isolated Wi-Fi) — get the IP:port from TTBDebugPlus's Connection Health
-    /// tab, or scan its QR code. Runs alongside normal Bonjour browsing, not instead of it —
-    /// if Bonjour later finds a service too, both connections are kept (existing
-    /// broadcast-to-all behavior).
-    public func connectManually(host: String, port: UInt16) {
-        start() // no-op if already browsing/connected; ensures path monitor + lifecycle observers are running
-        queue.async { [self] in
-            guard let nwPort = NWEndpoint.Port(rawValue: port) else {
-                DebugBridgeLog.log("[TTDebugBridge] ⚠️ connectManually: invalid port \(port)")
+        made.onConnection = { [weak self] connection in
+            guard let handler = self?.lock.locked({ self?.connectionHandler }) else {
+                connection.cancel() // nobody to talk to: the Mac is turned away
                 return
             }
-            let endpoint = NWEndpoint.hostPort(host: NWEndpoint.Host(host), port: nwPort)
-            DebugBridgeLog.log("[TTDebugBridge] 🎯 Manual connect requested: \(host):\(port)")
-            _connect(to: endpoint)
+            handler(connection)
+        }
+        made.start()
+    }
+
+    /// The app run's ring + sender. Made once: a second `start()` keeps the same session and
+    /// ring (a new `ringBufferBytes` applies on the next launch). Nil when the ring cannot be
+    /// opened — the bridge still pairs and talks, records are dropped.
+    private func makeOutbox(_ config: TTDebugBridge.Config) -> Outbox? {
+        if let existing = lock.locked({ outbox }) { return existing }
+        do {
+            let ring = try RingStore(directory: ringDirectory, capacity: config.ringBufferBytes, sessionId: sessionId)
+            let made = Outbox(ring: ring)
+            lock.locked { outbox = made }
+            return made
+        } catch {
+            Logger(subsystem: "vn.ttbase.debugbridge", category: "runtime")
+                .warning("ring buffer not opened, records are dropped: \(String(describing: error), privacy: .public)")
+            return nil
         }
     }
 
-    /// Parses a `ttbdebug://<host>:<port>` pairing string (as shown in TTBDebugPlus's QR
-    /// code / manual-connect UI) and connects. Returns `false` if the string couldn't be parsed.
-    @discardableResult
-    public func connectManually(pairingString: String) -> Bool {
-        guard let url = URL(string: pairingString.trimmingCharacters(in: .whitespacesAndNewlines)),
-              url.scheme == "ttbdebug",
-              let host = url.host,
-              let port = url.port,
-              port > 0, port <= Int(UInt16.max) else {
-            DebugBridgeLog.log("[TTDebugBridge] ⚠️ connectManually: could not parse pairing string '\(pairingString)'")
-            return false
-        }
-        connectManually(host: host, port: UInt16(port))
-        return true
-    }
-
-    // MARK: - Public API: Dynamic Relay Configuration (QR)
-
-    /// Parses a `ttbdebug://pair?type=relay&host=...&port=...` QR payload (Phase 8) — a
-    /// SEPARATE format from the plain `ttbdebug://<host>:<port>` LAN-pairing QR above (that one
-    /// is unchanged, still transient/non-persisted). `host` here is literally `"pair"` — a
-    /// marker, not a real hostname — so the two formats never collide, and `type` leaves room
-    /// for future non-relay pairing QRs without a new scheme. `env`/`token`/`ssl`/`protocol` are
-    /// optional and currently just parsed and stored for forward compatibility — no behavior
-    /// reads them yet.
-    public static func parseRelayPairingQR(_ payload: String) -> RelayPairingInfo? {
-        guard let components = URLComponents(string: payload.trimmingCharacters(in: .whitespacesAndNewlines)),
-              components.scheme == "ttbdebug",
-              components.host == "pair",
-              let items = components.queryItems else { return nil }
-        func value(_ name: String) -> String? { items.first(where: { $0.name == name })?.value }
-        guard value("type") == "relay",
-              let host = value("host"), !host.isEmpty,
-              let portString = value("port"), let port = UInt16(portString) else { return nil }
-        return RelayPairingInfo(
-            host: host,
-            port: port,
-            environment: value("env"),
-            token: value("token"),
-            useTLS: value("ssl").map { $0 == "1" || $0.lowercased() == "true" },
-            schemaVersion: value("v").flatMap { Int($0) } ?? 1
-        )
-    }
-
-    /// Parses, applies, and PERSISTS relay config from a scanned QR — unlike
-    /// `connectManually(pairingString:)`, this survives app restarts (see
-    /// `_applyPersistedRelayConfigIfNeeded`, called from `start()`). Returns `false` if the
-    /// payload isn't this format (not an error — callers should fall back to
-    /// `connectManually(pairingString:)` for the older LAN-pairing QR format).
-    @discardableResult
-    public func applyRelayConfig(fromQRPayload payload: String) -> Bool {
-        guard let info = Self.parseRelayPairingQR(payload) else { return false }
-        applyRelayConfig(info)
-        return true
-    }
-
-    /// Single entry point for QR pairing from any UI (Debug Bridge panel, TTBaseDebugKit menu).
-    /// Tries formats in order: relay config → `ttbdebug://host:port` → bare `host:port`.
-    /// Successful LAN/manual paths call `start()` via `connectManually` when needed.
-    @discardableResult
-    public func handlePairingQRPayload(_ payload: String) -> PairingQRResult {
-        let trimmed = payload.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else {
-            DebugBridgeLog.log("[TTDebugBridge] ⚠️ handlePairingQRPayload: empty payload")
-            return .invalid
-        }
-
-        // 1) Relay-config QR (persisted)
-        if let info = Self.parseRelayPairingQR(trimmed) {
-            applyRelayConfig(info)
-            DebugBridgeLog.log("[TTDebugBridge] 📷 QR paired via menu/panel: relay \(info.host):\(info.port)")
-            return .relayConfigured(host: info.host, port: info.port)
-        }
-
-        // 2) LAN pairing URL `ttbdebug://host:port`
-        if connectManually(pairingString: trimmed) {
-            if let url = URL(string: trimmed), let host = url.host, let port = url.port {
-                DebugBridgeLog.log("[TTDebugBridge] 📷 QR paired via menu/panel: LAN \(host):\(port)")
-                return .lanConnected(host: host, port: UInt16(port))
+    /// The session behind one `start()`. Its callbacks come on the session queue.
+    private func makeCore(_ config: TTDebugBridge.Config) -> SessionCore {
+        let core = SessionCore(store: store, sessionId: sessionId,
+                               identity: .current(deviceName: config.deviceName))
+        #if targetEnvironment(simulator)
+        let link: WireLink = .simulator
+        #else
+        let link: WireLink = .usb // loopback on a device = usbmuxd tunnel from the Mac
+        #endif
+        let appState = lock.locked { _appState }
+        let beats = HeartbeatEmitter(core: core, appState: appState)
+        let perf = PerformanceSampler(identity: core.identity)
+        perf.onSample = { [weak self] in self?.submit(.perf($0)) }
+        perf.onDeviceInfo = { [weak self] in self?.submit(.device($0)) }
+        perf.setAppState(appState)
+        // B8: Mac → device `command` (control) and `screenshotRequest` (media).
+        IncomingRouter.install(on: core, commands: CommandHandler(core: core),
+                               screenshots: ScreenshotService(core: core))
+        core.onPeersChanged = { [weak self, weak core] peers in
+            beats.setActive(!peers.isEmpty)
+            perf.setActive(!peers.isEmpty)
+            guard let self else { return }
+            self.updateState { () -> TTDebugBridge.State? in
+                guard self.core === core, self._started else { return nil }
+                self._peers = peers
+                return self.derivedState
             }
-            return .lanConnected(host: trimmed, port: 0)
         }
-
-        // 3) Bare "host:port"
-        let parts = trimmed.split(separator: ":")
-        if parts.count == 2, let port = UInt16(parts[1]) {
-            let host = String(parts[0])
-            guard !host.isEmpty else {
-                DebugBridgeLog.log("[TTDebugBridge] ⚠️ handlePairingQRPayload: invalid bare host:port")
-                return .invalid
+        core.onPaired = { [weak self] mac in self?.toastPresenter?(mac) }
+        lock.locked {
+            emitter = beats
+            sampler = perf
+            connectionHandler = { [weak core] connection in
+                guard let core else { return connection.cancel() }
+                core.accept(connection, link: link)
             }
-            connectManually(host: host, port: port)
-            DebugBridgeLog.log("[TTDebugBridge] 📷 QR paired via menu/panel: bare \(host):\(port)")
-            return .lanConnected(host: host, port: port)
         }
-
-        DebugBridgeLog.log("[TTDebugBridge] ⚠️ handlePairingQRPayload: unrecognized payload")
-        return .invalid
+        #if !targetEnvironment(simulator)
+        if config.deviceName == nil {
+            // UIDevice is main-thread only; the model name is used until this lands.
+            DispatchQueue.main.async { [weak core] in
+                let name = UIDevice.current.name
+                core?.queue.async { core?.identity.deviceName = name }
+            }
+        }
+        #endif
+        return core
     }
 
-    /// Applies relay config directly (skip QR parsing) — e.g. if you already have a
-    /// `RelayPairingInfo` from your own source. Explicit `config.relayHost`/`relayPort` set by
-    /// the host app BEFORE this call are NOT overwritten by `_applyPersistedRelayConfigIfNeeded`
-    /// on a later `start()`, but a direct call here always applies immediately, same as if the
-    /// host app had set `config` itself.
-    public func applyRelayConfig(_ info: RelayPairingInfo) {
-        queue.async { [self] in
-            let oldHost = config.relayHost
-            let oldPort = config.relayPort
-            config.relayHost = info.host
-            config.relayPort = info.port
-            _persistRelayPairingInfo(info)
-            DebugBridgeLog.log("[TTDebugBridge] 🔀 Relay config updated via QR: \(info.host):\(info.port)")
+    func stop() {
+        controlLock.lock()
+        defer { controlLock.unlock() }
+        let (old, oldCore, box, observer): (DebugListener?, SessionCore?, Outbox?, LifecycleObserver?) = lock.locked {
+            _started = false
+            _suspended = false
+            _port = nil
+            _peers = []
+            connectionHandler = nil
+            defer { listener = nil; core = nil; emitter = nil; sampler = nil; lifecycle = nil }
+            return (listener, core, outbox, lifecycle)
+        }
+        release(observer)
+        withdrawRendezvous()
+        // The pending console batch goes to the ring before the Macs hear `bye`.
+        if let box { box.queue.async { box.flush() } }
+        // §7.5: every Mac hears `bye{stopped}` so it does not retry.
+        if let oldCore { oldCore.queue.async { oldCore.closeAll(reason: .stopped) } }
+        refreshRemote() // after the byes on the session queue: relay sockets close last
+        old?.cancel()
+        setState(.idle)
+    }
 
-            // If already running and the relay endpoint actually changed, drop the stale
-            // connection explicitly instead of leaving it to linger until its own failure —
-            // then reconnect to the new one right away rather than waiting for the next
-            // natural re-browse.
-            guard state != .idle, oldHost != info.host || oldPort != info.port else { return }
-            if let oh = oldHost, let op = oldPort, let nwPort = NWEndpoint.Port(rawValue: op) {
-                let oldKey = NWEndpoint.hostPort(host: NWEndpoint.Host(oh), port: nwPort).debugDescription
-                _removeConnection(endpointKey: oldKey)
+    /// `stop()` + `start(lastConfig)` under one control lock (E1).
+    func restart() {
+        controlLock.lock()
+        defer { controlLock.unlock() }
+        let last = config
+        stop()
+        start(last)
+    }
+
+    // MARK: Remote paths (B9)
+
+    /// Makes LAN + relay match the current state, store and config. The snapshot is read on
+    /// the session queue, so calls land in order behind any `closeAll` queued before them.
+    func refreshRemote() {
+        guard let remote else { return }
+        remote.queue.async { [weak self, store] in
+            guard let self else { return }
+            let (active, config, core): (Bool, TTDebugBridge.Config, SessionCore?) = self.lock.locked {
+                (self._started && !self._suspended, self._config, self.core)
             }
-            _connectToRelayIfConfigured()
+            let plan = RemotePaths.plan(active: active && core != nil, config: config, entries: store.entries)
+            remote.apply(plan, core: active ? core : nil)
         }
     }
 
-    private static let relayPairingInfoKey = "TTDebugBridge.relayPairingInfo"
+    /// Port the listener is bound to, if any (tests, rendezvous file).
+    var listeningPort: UInt16? { lock.locked { _port } }
 
-    private func _persistRelayPairingInfo(_ info: RelayPairingInfo) {
-        guard let data = try? JSONEncoder().encode(info) else { return }
-        UserDefaults.standard.set(data, forKey: Self.relayPairingInfoKey)
+    /// Live peers, first one shown in `State.live` (tests).
+    var peers: [TTDebugBridge.Peer] { lock.locked { _peers } }
+
+    /// Lock held.
+    private var derivedState: TTDebugBridge.State {
+        if _suspended { return .suspended }
+        if let first = _peers.first { return .live(first) }
+        if let port = _port { return .listening(port: port) }
+        return _started ? _state : .idle
     }
 
-    /// Only fills in `config.relayHost`/`relayPort` when the host app left them `nil` — explicit
-    /// values the host app set in code always win over a previously-scanned QR. Called from the
-    /// top of `start()`.
-    private func _applyPersistedRelayConfigIfNeeded() {
-        guard config.relayHost == nil || config.relayPort == nil else { return }
-        guard let data = UserDefaults.standard.data(forKey: Self.relayPairingInfoKey),
-              let info = try? JSONDecoder().decode(RelayPairingInfo.self, from: data) else { return }
-        config.relayHost = info.host
-        config.relayPort = info.port
-        DebugBridgeLog.log("[TTDebugBridge] 🔀 Restored persisted relay config: \(info.host):\(info.port)")
+    /// Where accepted connections go (`start()` installs the session; tests may replace it).
+    /// Called on the session queue.
+    func install(connectionHandler: ((DebugConnection) -> Void)?) {
+        lock.locked { self.connectionHandler = connectionHandler }
     }
 
-    // MARK: - Public API: Local Network Permission Priming
+    func setState(_ new: TTDebugBridge.State, when condition: () -> Bool = { true }) {
+        updateState { condition() ? new : nil }
+    }
 
-    /// Best-effort way to trigger iOS's system "Local Network" permission prompt at a moment
-    /// YOU control — e.g. right after showing your own explainer screen — instead of it firing
-    /// silently the first time `start()` browses in the background, with no context for the
-    /// user. There's no direct iOS API to query permission status, so this works by starting a
-    /// short-lived, throwaway Bonjour browse (separate from `start()`'s) and watching how it
-    /// resolves:
-    /// - `.failed` with the same "NoAuth" error `start()` already detects → denied (`false`)
-    /// - reaches `.ready` without that error, or `timeout` elapses either way → not blocked
-    ///   (`true`) — the browse is torn down either way before `completion` fires.
-    /// Does not touch `state`/`onStateChange`. Safe to call before, after, or instead of
-    /// `start()` — entirely independent of it.
-    public func primeLocalNetworkPermission(timeout: TimeInterval = 5.0, completion: ((Bool) -> Void)? = nil) {
-        queue.async { [self] in
-            let params = NWParameters()
-            params.includePeerToPeer = true
-            let primer = NWBrowser(for: .bonjour(type: config.serviceType, domain: config.serviceDomain), using: params)
+    /// `compute` runs under the lock; `nil` = no change. Yields under the same lock so two
+    /// racing updates reach every subscriber in the order `_state` took them
+    /// (`yield` never blocks and never calls `onTermination`).
+    private func updateState(_ compute: () -> TTDebugBridge.State?) {
+        lock.locked {
+            guard let new = compute(), _state != new else { return }
+            _state = new
+            for c in continuations.values { c.yield(new) }
+        }
+    }
 
-            var didFinish = false
-            func finish(_ granted: Bool) {
-                guard !didFinish else { return }
-                didFinish = true
-                primer.cancel()
-                DispatchQueue.main.async { completion?(granted) }
+    func makeStateStream() -> AsyncStream<TTDebugBridge.State> {
+        let id = UUID()
+        return AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
+            lock.locked {
+                continuations[id] = continuation
+                continuation.yield(_state)
             }
-
-            primer.stateUpdateHandler = { [weak self] s in
+            continuation.onTermination = { [weak self] _ in
                 guard let self else { return }
-                self.queue.async {
-                    switch s {
-                    case .ready:
-                        finish(true)
-                    case .failed(let error):
-                        finish(!self._isLocalNetworkPermissionError(error))
-                    default:
-                        break
-                    }
-                }
-            }
-            primer.start(queue: queue)
-            queue.asyncAfter(deadline: .now() + timeout) { finish(true) }
-        }
-    }
-
-    // MARK: - Public Diagnostic API
-    
-    /// Prints a comprehensive diagnostic report to Xcode console.
-    /// Call this manually to get a full connection status snapshot.
-    public func printDiagnosticReport() {
-        let snapshot = ConnectionDiagnostics.shared.captureSnapshot(from: self)
-        let report = ConnectionDiagnostics.formatReport(snapshot)
-        print(report)
-    }
-    
-    /// Returns a diagnostic snapshot for programmatic use.
-    public func getDiagnosticSnapshot() -> ConnectionDiagnostics.Snapshot {
-        return ConnectionDiagnostics.shared.captureSnapshot(from: self)
-    }
-    
-    public func sendAPILog(
-        method: String,
-        url: String,
-        statusCode: Int,
-        requestHeaders: [String: String] = [:],
-        requestBody: String = "",
-        responseHeaders: [String: String] = [:],
-        responseBody: String = "",
-        durationMs: Double = 0,
-        sizeBytes: Int = 0
-    ) {
-        let payload = APILogPayload(
-            id: UUID().uuidString,
-            timestamp: Date().timeIntervalSince1970 * 1000,
-            method: method, url: url, statusCode: statusCode,
-            requestHeaders: requestHeaders, requestBody: requestBody,
-            responseHeaders: responseHeaders, responseBody: responseBody,
-            durationMs: durationMs, sizeBytes: sizeBytes
-        )
-        _enqueueMessage(type: .apiLog, payload: payload)
-    }
-    
-    public func sendConsoleLog(
-        level: String = "debug",
-        subsystem: String = "app",
-        message: String,
-        sourceFile: String? = nil,
-        sourceLine: Int? = nil
-    ) {
-        let payload = ConsoleLogPayload(
-            id: UUID().uuidString,
-            timestamp: Date().timeIntervalSince1970 * 1000,
-            level: level, subsystem: subsystem, message: message,
-            sourceFile: sourceFile, sourceLine: sourceLine,
-            threadId: String(format: "0x%x", pthread_mach_thread_np(pthread_self()))
-        )
-        _enqueueMessage(type: .consoleLog, payload: payload)
-    }
-    
-    public func sendPerformanceMetrics() {
-        let cpu = _getCPUUsage()
-        let mem = _getMemoryUsage()
-        let disk = _getDiskUsage()
-        let info = ProcessInfo.processInfo
-        let payload = PerformanceMetricsPayload(
-            cpuUsage: cpu, memoryUsedMB: mem,
-            memoryTotalMB: Double(info.physicalMemory) / 1_048_576.0,
-            fps: nil, diskUsedMB: disk,
-            networkBytesSent: nil, networkBytesReceived: nil,
-            timestamp: Date().timeIntervalSince1970 * 1000
-        )
-        _enqueueMessage(type: .performanceMetrics, payload: payload)
-    }
-    
-    // MARK: - Private: Browsing (queue)
-    
-    private func _startBrowsing() {
-        _stopBrowsing()
-        
-        let params = NWParameters()
-        params.includePeerToPeer = true
-        
-        let b = NWBrowser(for: .bonjour(type: config.serviceType, domain: config.serviceDomain), using: params)
-        
-        b.stateUpdateHandler = { [weak self] s in
-            guard let self = self else { return }
-            switch s {
-            case .ready:
-                DebugBridgeLog.log("[TTDebugBridge] Browser ready")
-            case .failed(let error):
-                DebugBridgeLog.log("[TTDebugBridge] Browser failed: \(error)")
-                self.queue.async {
-                    if self._isLocalNetworkPermissionError(error) {
-                        self._updateState(.permissionDenied)
-                    }
-                    self._scheduleReconnect()
-                }
-            default:
-                break
-            }
-        }
-        
-        b.browseResultsChangedHandler = { [weak self] results, _ in
-            guard let self = self else { return }
-            self.queue.async {
-                guard self.browser === b else { return }
-                // Include .connecting — otherwise a stalled first candidate silently
-                // blocks any other discovered endpoint from ever being tried.
-                guard self.state == .browsing || self.state == .connecting
-                        || self.state == .disconnected || self.state == .connected else { return }
-                
-                // Track browse results for diagnostics
-                ConnectionDiagnostics.shared.recordBrowseResults(
-                    count: results.count,
-                    endpoint: results.first?.endpoint.debugDescription
-                )
-                
-                for result in results {
-                    let endpoint = result.endpoint
-                    self._connect(to: endpoint)
-                }
-            }
-        }
-        
-        self.browser = b
-        b.start(queue: queue)
-
-        // Every call site that re-browses (start, reconnect backoff, network-restore,
-        // foreground-return) should also retry the relay if one is configured — folding it in
-        // here means those 4 call sites don't each need their own copy of this. `_connect(to:)`
-        // itself no-ops if this endpoint is already connected/connecting, so calling this
-        // liberally is safe.
-        _connectToRelayIfConfigured()
-    }
-
-    /// Must be called on `queue`. If `config.relayHost`/`relayPort` are set, also connects to
-    /// the relay alongside normal Bonjour discovery — mechanically identical to a
-    /// Bonjour-discovered endpoint from here on (same `_connect(to:)` pipeline, same
-    /// broadcast-to-all behavior as any other simultaneously-ready connection).
-    private func _connectToRelayIfConfigured() {
-        guard let host = config.relayHost, let port = config.relayPort,
-              let nwPort = NWEndpoint.Port(rawValue: port), !host.isEmpty else { return }
-        let endpoint = NWEndpoint.hostPort(host: NWEndpoint.Host(host), port: nwPort)
-        DebugBridgeLog.log("[TTDebugBridge] 🔀 Connecting to configured relay: \(host):\(port)")
-        _connect(to: endpoint)
-    }
-
-    private func _stopBrowsing() {
-        browser?.stateUpdateHandler = nil
-        browser?.browseResultsChangedHandler = nil
-        browser?.cancel()
-        browser = nil
-    }
-    
-    // MARK: - Private: Connection (queue)
-    
-    /// Tears down all current connections cleanly. Must be called on `queue`.
-    private func _teardownConnection() {
-        for (_, c) in connections {
-            c.stateUpdateHandler = nil
-            c.cancel()
-        }
-        connections.removeAll()
-        readyEndpointKeys.removeAll()
-        connectionGenerations.removeAll()
-        waitingGraceWorkItems.values.forEach { $0.cancel() }
-        waitingGraceWorkItems.removeAll()
-        lastAckReceivedAt.removeAll()
-    }
-    
-    /// Establishes a new TCP connection. Must be called on `queue`.
-    private func _connect(to endpoint: NWEndpoint) {
-        let endpointKey = endpoint.debugDescription
-        guard connections[endpointKey] == nil else { return }
-        
-        DebugBridgeLog.log("[TTDebugBridge] 📡 Found service: \(endpoint)")
-        
-        if readyEndpointKeys.isEmpty {
-            _updateState(.connecting)
-        }
-        
-        // Increment generation — used to discard stale callbacks
-        let gen = (connectionGenerations[endpointKey] ?? 0) &+ 1
-        connectionGenerations[endpointKey] = gen
-        
-        // Build parameters — raw TCP, no WebSocket (avoids HTTP upgrade crash on Bonjour endpoints)
-        let tcp = NWProtocolTCP.Options()
-        tcp.noDelay = true
-        // Match the macOS listener's keepalive so a half-dead socket (e.g. peer lost
-        // power/network without a clean FIN) is detected by the OS within ~20s instead
-        // of sitting silently "connected" until app-level heartbeat logic notices.
-        tcp.enableKeepalive = true
-        tcp.keepaliveIdle = 5
-        tcp.keepaliveInterval = 3
-        tcp.keepaliveCount = 5
-        tcp.connectionTimeout = 10
-        let params = NWParameters(tls: nil, tcp: tcp)
-        params.includePeerToPeer = true
-        
-        let c = NWConnection(to: endpoint, using: params)
-        connections[endpointKey] = c
-        
-        c.stateUpdateHandler = { [weak self] nwState in
-            // NWConnection delivers this on `queue` (we pass queue to start)
-            guard let self = self else { return }
-            // Discard if this is a stale connection from a previous generation
-            guard self.connectionGenerations[endpointKey] == gen else { return }
-            
-            switch nwState {
-            case .setup:
-                // Initial state before start() is called — no action needed
-                DebugBridgeLog.log("[TTDebugBridge] 🔧 Connection setup (pre-start)")
-                
-            case .preparing:
-                // Actively resolving endpoint / performing TCP handshake
-                DebugBridgeLog.log("[TTDebugBridge] 🔄 Preparing connection (DNS resolve / TCP handshake)...")
-                
-            case .ready:
-                DebugBridgeLog.log("[TTDebugBridge] ✅ Connected: \(endpoint)")
-                self.reconnectAttempt = 0
-                self.readyEndpointKeys.insert(endpointKey)
-                // Recovered before the waiting-grace escalation fired — cancel it.
-                self.waitingGraceWorkItems.removeValue(forKey: endpointKey)?.cancel()
-                self._updateState(.connected)
-                self._stopDiagnosticTimer() // No need for diagnostics while connected
-                // Sent synchronously on `queue` first — guarantees device_info is the
-                // first byte on the wire, before diagnostics/replay/heartbeat.
-                self._sendDeviceInfo(to: endpointKey)
-                self._sendConnectionDiagnostics(to: endpointKey) // Send diagnostic info to macOS
-                self._startHeartbeat()
-                self._replayBuffer(to: endpointKey)
-                self._receiveLoop(endpointKey: endpointKey, gen: gen)
-
-            case .waiting(let error):
-                // Path is temporarily unsatisfied — Network.framework's own signal that
-                // it may resolve on its own (brief Wi-Fi blip / AP roam). Give it a grace
-                // period instead of tearing down immediately, which previously defeated
-                // this built-in resilience and turned blips into full reconnect cycles.
-                DebugBridgeLog.log("[TTDebugBridge] ⏳ Waiting (path not viable): \(error)")
-                ConnectionDiagnostics.shared.recordEvent(state: "waiting", detail: "\(error)")
-                self.waitingGraceWorkItems[endpointKey]?.cancel()
-                let graceWork = DispatchWorkItem { [weak self] in
-                    guard let self = self, self.connectionGenerations[endpointKey] == gen else { return }
-                    self.waitingGraceWorkItems.removeValue(forKey: endpointKey)
-                    DebugBridgeLog.log("[TTDebugBridge] ⏳ Still waiting after \(Int(Self.waitingGracePeriod))s grace — giving up on \(endpointKey)")
-                    self._removeConnection(endpointKey: endpointKey)
-                    if self.readyEndpointKeys.isEmpty {
-                        self._updateState(.disconnected)
-                        self._startDiagnosticTimer()
-                        self._scheduleReconnect()
-                    }
-                }
-                self.waitingGraceWorkItems[endpointKey] = graceWork
-                self.queue.asyncAfter(deadline: .now() + Self.waitingGracePeriod, execute: graceWork)
-                
-            case .failed(let error):
-                DebugBridgeLog.log("[TTDebugBridge] ❌ Failed: \(error)")
-                ConnectionDiagnostics.shared.recordEvent(state: "failed", detail: "\(error)")
-                self._removeConnection(endpointKey: endpointKey)
-                if self.readyEndpointKeys.isEmpty {
-                    self._updateState(self._isLocalNetworkPermissionError(error) ? .permissionDenied : .disconnected)
-                    self._startDiagnosticTimer()
-                    self._scheduleReconnect()
-                }
-                
-            case .cancelled:
-                DebugBridgeLog.log("[TTDebugBridge] 🚫 Connection cancelled")
-                // Only act if still the current generation
-                if self.connectionGenerations[endpointKey] == gen {
-                    self._removeConnection(endpointKey: endpointKey)
-                    if self.readyEndpointKeys.isEmpty {
-                        self._updateState(.disconnected)
-                    }
-                }
-                
-            @unknown default:
-                // Future-proof: log any new states added by Apple
-                DebugBridgeLog.log("[TTDebugBridge] ⚠️ Unknown connection state: \(nwState)")
-            }
-        }
-        
-        c.start(queue: queue)
-    }
-    
-    private func _removeConnection(endpointKey: String) {
-        connections[endpointKey]?.stateUpdateHandler = nil
-        connections[endpointKey]?.cancel()
-        connections.removeValue(forKey: endpointKey)
-        readyEndpointKeys.remove(endpointKey)
-        connectionGenerations.removeValue(forKey: endpointKey)
-        waitingGraceWorkItems.removeValue(forKey: endpointKey)?.cancel()
-        lastAckReceivedAt.removeValue(forKey: endpointKey)
-    }
-    
-    // MARK: - Private: Length-Prefixed Receive (queue)
-    
-    private func _receiveLoop(endpointKey: String, gen: UInt64) {
-        guard let c = connections[endpointKey],
-              connectionGenerations[endpointKey] == gen else { return }
-
-        // Read 4-byte length header
-        c.receive(minimumIncompleteLength: 4, maximumLength: 4) { [weak self] header, _, isComplete, error in
-            guard let self = self, self.connectionGenerations[endpointKey] == gen else { return }
-
-            if let error = error {
-                self._handleReceiveLoopEnded(endpointKey: endpointKey, gen: gen, reason: "header read error: \(error)")
-                return
-            }
-
-            guard let header = header, header.count == 4 else {
-                if isComplete {
-                    // Peer closed the socket gracefully — this MUST trigger reconnect,
-                    // not just silently stop the loop (that used to leave the bridge
-                    // stuck reporting .connected against a dead endpoint indefinitely).
-                    self._handleReceiveLoopEnded(endpointKey: endpointKey, gen: gen, reason: "peer closed connection")
-                } else {
-                    // Transient empty read — keep waiting for the next chunk.
-                    self._receiveLoop(endpointKey: endpointKey, gen: gen)
-                }
-                return
-            }
-
-            let length = header.withUnsafeBytes { $0.load(as: UInt32.self).bigEndian }
-            guard length > 0, length < 10_000_000 else { // sanity: max 10MB
-                self._handleReceiveLoopEnded(endpointKey: endpointKey, gen: gen, reason: "invalid message length \(length)")
-                return
-            }
-
-            // Read message body
-            c.receive(minimumIncompleteLength: Int(length), maximumLength: Int(length)) { [weak self] body, _, isComplete, error in
-                guard let self = self, self.connectionGenerations[endpointKey] == gen else { return }
-
-                if let error = error {
-                    self._handleReceiveLoopEnded(endpointKey: endpointKey, gen: gen, reason: "body read error: \(error)")
-                    return
-                }
-
-                guard let data = body, !data.isEmpty else {
-                    if isComplete {
-                        self._handleReceiveLoopEnded(endpointKey: endpointKey, gen: gen, reason: "peer closed mid-message")
-                    } else {
-                        self._receiveLoop(endpointKey: endpointKey, gen: gen)
-                    }
-                    return
-                }
-
-                if let msg = DebugMessage.from(data: data) {
-                    self._handleIncoming(msg, from: endpointKey)
-                } else {
-                    DebugBridgeLog.log("[TTDebugBridge] ⚠️ Failed to decode DebugMessage (\(data.count) bytes) from \(endpointKey)")
-                }
-
-                // Continue reading next message
-                self._receiveLoop(endpointKey: endpointKey, gen: gen)
+                self.lock.locked { _ = self.continuations.removeValue(forKey: id) }
             }
         }
     }
 
-    /// The receive loop ended (peer closed, read error, or protocol violation).
-    /// Must be called on `queue`. This is the fix for "no automatic reconnect" —
-    /// previously these paths just stopped recursing with no state change.
-    private func _handleReceiveLoopEnded(endpointKey: String, gen: UInt64, reason: String) {
-        guard connectionGenerations[endpointKey] == gen else { return }
-        DebugBridgeLog.log("[TTDebugBridge] 🔌 Receive loop ended for \(endpointKey): \(reason)")
-        ConnectionDiagnostics.shared.recordEvent(state: "receiveLoopEnded", detail: reason)
-        _removeConnection(endpointKey: endpointKey)
-        if readyEndpointKeys.isEmpty {
-            _updateState(.disconnected)
-            _startDiagnosticTimer()
-            _scheduleReconnect()
-        }
-    }
-    
-    /// Must be called on `queue` (delivered from `_receiveLoop`'s NWConnection.receive
-    /// completion, which runs on `queue`).
-    private func _handleIncoming(_ msg: DebugMessage, from endpointKey: String) {
-        switch msg.type {
-        case .screenshotRequest:
-            _handleScreenshot(msg)
-        case .appCommand:
-            _handleCommand(msg)
-        case .heartbeatAck:
-            lastAckReceivedAt[endpointKey] = Date()
-        default:
-            break
-        }
-    }
-    
-    // MARK: - Private: Screenshot (main thread)
-    
-    private func _handleScreenshot(_ msg: DebugMessage) {
-        guard let req = msg.decodePayload(ScreenshotRequestPayload.self) else { return }
-        
-        DispatchQueue.main.async { [weak self] in
-            guard let self = self else { return }
-            guard let window = UIApplication.shared.connectedScenes
-                .compactMap({ $0 as? UIWindowScene })
-                .first?.windows.first else { return }
-            
-            let renderer = UIGraphicsImageRenderer(bounds: window.bounds)
-            let image = renderer.image { _ in
-                window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+    // MARK: Lifecycle (B6)
+
+    /// Watches foreground / background once per `start()` run. The first state is read on main.
+    private func installLifecycle() {
+        guard let env = lifecycleEnvironment else { return }
+        let make = { [weak self] in
+            guard let self, self.lock.locked({ self._started && self.lifecycle == nil }) else { return }
+            let observer = LifecycleObserver(center: env.center, tasks: env.tasks, initialState: env.initialState())
+            observer.onAppState = { [weak self] in self?.appStateChanged($0) }
+            observer.onSuspend = { [weak self] done in
+                guard let self else { return done() }
+                self.suspendForBackground(done: done)
             }
-            
-            var finalImage = image
-            if let maxW = req.maxWidth, image.size.width > CGFloat(maxW) {
-                let s = CGFloat(maxW) / image.size.width
-                let sz = CGSize(width: image.size.width * s, height: image.size.height * s)
-                UIGraphicsBeginImageContextWithOptions(sz, false, 1.0)
-                image.draw(in: CGRect(origin: .zero, size: sz))
-                finalImage = UIGraphicsGetImageFromCurrentImageContext() ?? image
-                UIGraphicsEndImageContext()
+            observer.onResume = { [weak self] in self?.resumeFromBackground() }
+            observer.hasLivePeer = { [weak self] in !(self?.peers.isEmpty ?? true) }
+            observer.onTerminate = { [weak self] in
+                // The process ends right after this returns: remove the file now.
+                guard let rendezvous = self?.rendezvous else { return }
+                DebugTransport.sessionQueue.sync { rendezvous.withdraw() }
             }
-            
-            if let jpeg = finalImage.jpegData(compressionQuality: req.quality) {
-                let resp = ScreenshotResponsePayload(
-                    imageData: jpeg.base64EncodedString(),
-                    timestamp: Date().timeIntervalSince1970 * 1000,
-                    screenWidth: Double(image.size.width),
-                    screenHeight: Double(image.size.height),
-                    orientation: UIDevice.current.orientation.isLandscape ? "landscape" : "portrait"
-                )
-                self._enqueueMessage(type: .screenshotResponse, payload: resp)
+            let stale: Bool = self.lock.locked {
+                guard self._started, self.lifecycle == nil else { return true }
+                self.lifecycle = observer
+                return false
             }
+            if stale { return }
+            self.appStateChanged(observer.state)
         }
-    }
-    
-    // MARK: - Private: App Command (main thread)
-    
-    private func _handleCommand(_ msg: DebugMessage) {
-        guard let cmd = msg.decodePayload(AppCommandPayload.self) else { return }
-        DispatchQueue.main.async {
-            switch cmd.action {
-            case "dark_mode_on":
-                UIApplication.shared.connectedScenes
-                    .compactMap { $0 as? UIWindowScene }
-                    .flatMap { $0.windows }
-                    .forEach { $0.overrideUserInterfaceStyle = .dark }
-            case "dark_mode_off":
-                UIApplication.shared.connectedScenes
-                    .compactMap { $0 as? UIWindowScene }
-                    .flatMap { $0.windows }
-                    .forEach { $0.overrideUserInterfaceStyle = .light }
-            default:
-                break
-            }
-        }
-    }
-    
-    // MARK: - Private: Device Info (queue, blocks briefly on main for UIKit reads)
-
-    /// Must be called on `queue`. Sends synchronously (not via `_enqueueMessage`'s
-    /// async hop) so device_info is guaranteed to be the first byte on the wire —
-    /// previously this hopped to main async, so buffered replay / diagnostics
-    /// (which run synchronously on `queue`) could reach macOS first, violating the
-    /// handshake order macOS's WebSocketServer assumes.
-    private func _sendDeviceInfo(to endpointKey: String) {
-        let payload: DeviceInfoPayload = DispatchQueue.main.sync {
-            let device = UIDevice.current
-            let screen = UIScreen.main
-            let bundle = Bundle.main
-            return DeviceInfoPayload(
-                deviceId: self.deviceId,
-                deviceName: device.name,
-                osVersion: "\(device.systemName) \(device.systemVersion)",
-                appName: bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
-                    ?? bundle.object(forInfoDictionaryKey: "CFBundleName") as? String
-                    ?? "Unknown",
-                appVersion: bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0",
-                sdkVersion: self.config.sdkVersion,
-                isSimulator: {
-                    #if targetEnvironment(simulator)
-                    return true
-                    #else
-                    return false
-                    #endif
-                }(),
-                screenWidth: Double(screen.bounds.width * screen.scale),
-                screenHeight: Double(screen.bounds.height * screen.scale)
-            )
-        }
-        guard let msg = DebugMessage.create(type: .deviceInfo, payload: payload),
-              let data = msg.toData(),
-              let c = connections[endpointKey] else { return }
-        _sendData(data, on: c)
-    }
-    
-    // MARK: - Private: Heartbeat (main thread timer)
-    
-    private func _startHeartbeat() {
-        DispatchQueue.main.async { [weak self] in
-            guard let self = self else { return }
-            self.heartbeatTimer?.invalidate()
-            self.heartbeatTimer = Timer.scheduledTimer(
-                withTimeInterval: self.config.heartbeatInterval,
-                repeats: true
-            ) { [weak self] _ in
-                self?.sendPerformanceMetrics()
-                let hb = HeartbeatPayload(uptimeSeconds: ProcessInfo.processInfo.systemUptime)
-                self?._enqueueMessage(type: .heartbeat, payload: hb)
-                self?.queue.async { self?._checkAckStaleness() }
-            }
-        }
+        if Thread.isMainThread { make() } else { DispatchQueue.main.async(execute: make) }
     }
 
-    // MARK: - Private: Heartbeat ACK Watchdog (queue)
-
-    /// Must be called on `queue`. Any ready endpoint that HAS previously proven ack support
-    /// (an entry exists in `lastAckReceivedAt`) but hasn't produced a fresh `heartbeat_ack`
-    /// within `ackStaleMultiplier × heartbeatInterval` is dropped and reconnected. This closes
-    /// the "fire-and-forget" gap where TCP still reports `.ready` but the peer has stopped
-    /// actually processing our messages — e.g. a hung macOS app, or a one-sided network
-    /// blackhole that TCP keepalive hasn't caught yet. Endpoints that have never produced an
-    /// ack (still in grace, or talking to a pre-2026-07-13 macOS app that doesn't send one)
-    /// are deliberately left alone for backward compatibility.
-    private func _checkAckStaleness() {
-        guard !readyEndpointKeys.isEmpty else { return }
-        let staleThreshold = config.heartbeatInterval * Self.ackStaleMultiplier
-        let now = Date()
-        let staleKeys = readyEndpointKeys.filter { key in
-            guard let last = lastAckReceivedAt[key] else { return false }
-            return now.timeIntervalSince(last) > staleThreshold
-        }
-        guard !staleKeys.isEmpty else { return }
-
-        for key in staleKeys {
-            DebugBridgeLog.log("[TTDebugBridge] 💔 No heartbeat_ack for \(Int(staleThreshold))s on \(key) — treating as stale, reconnecting")
-            ConnectionDiagnostics.shared.recordEvent(state: "ackStale", detail: "no heartbeat_ack for \(Int(staleThreshold))s")
-            _removeConnection(endpointKey: key)
-        }
-        if readyEndpointKeys.isEmpty {
-            _updateState(.disconnected)
-            _startDiagnosticTimer()
-            _scheduleReconnect()
-        }
+    /// The observer is main-only: it is let go there.
+    private func release(_ observer: LifecycleObserver?) {
+        guard let observer else { return }
+        DispatchQueue.main.async { withExtendedLifetime(observer) {} }
     }
 
-    // MARK: - Private: Reconnect (queue)
-    
-    private func _scheduleReconnect() {
-        guard config.isEnabled, state != .idle else { return }
-        
-        reconnectAttempt += 1
-        let delay = min(pow(2.0, Double(reconnectAttempt)), config.reconnectMaxDelay)
-        DebugBridgeLog.log("[TTDebugBridge] ⏳ Reconnecting in \(delay)s (attempt \(reconnectAttempt))...")
-        
-        queue.asyncAfter(deadline: .now() + delay) { [weak self] in
-            guard let self = self, self.state != .idle else { return }
-            self._updateState(.browsing)
-            self._startBrowsing()
+    func appStateChanged(_ state: Wire.AppState) {
+        let (beats, perf): (HeartbeatEmitter?, PerformanceSampler?) = lock.locked {
+            _appState = state
+            return (emitter, sampler)
         }
+        perf?.setAppState(state)
+        guard let beats else { return }
+        beats.queue.async { beats.setAppState(state) }
     }
-    
-    // MARK: - Private: Messaging (any thread → queue)
-    
-    /// Thread-safe entry point for sending messages. Encodes on caller thread, dispatches to queue.
-    private func _enqueueMessage<T: Encodable>(type: MessageType, payload: T, targetEndpointKey: String? = nil) {
-        guard let msg = DebugMessage.create(type: type, payload: payload),
-              let data = msg.toData() else { return }
-        
-        queue.async { [self] in
-            if let targetEndpointKey {
-                if let c = connections[targetEndpointKey] {
-                    _sendData(data, on: c)
-                }
-            } else if state == .connected, !readyEndpointKeys.isEmpty {
-                for key in readyEndpointKeys {
-                    guard let c = connections[key] else { continue }
-                    _sendData(data, on: c)
-                }
-            } else {
-                messageBuffer.append(data)
-                if messageBuffer.count > config.maxBufferedMessages {
-                    messageBuffer.removeFirst()
-                }
-            }
+
+    /// Background time is over (or no Mac was live): every Mac hears `bye{suspended}`, the
+    /// listener closes. `done` runs once the byes had a moment to go out.
+    func suspendForBackground(done: @escaping () -> Void) {
+        controlLock.lock()
+        defer { controlLock.unlock() }
+        let taken: (DebugListener?, SessionCore?, Outbox?)? = lock.locked {
+            guard _started, !_suspended else { return nil }
+            _suspended = true
+            _port = nil
+            defer { listener = nil }
+            return (listener, core, outbox)
         }
-    }
-    
-    /// Sends length-prefixed data over TCP. Must be called on `queue`.
-    private func _sendData(_ data: Data, on c: NWConnection) {
-        // 4-byte big-endian length prefix + payload
-        var length = UInt32(data.count).bigEndian
-        var frame = Data(bytes: &length, count: 4)
-        frame.append(data)
-        c.send(content: frame, completion: .contentProcessed { error in
-            if let error = error {
-                DebugBridgeLog.log("[TTDebugBridge] Send error: \(error)")
-            }
-        })
-    }
-    
-    /// Replays buffered messages to one newly ready observer. Must be called on `queue`.
-    private func _replayBuffer(to endpointKey: String) {
-        guard let c = connections[endpointKey], !messageBuffer.isEmpty else { return }
-        let count = messageBuffer.count
-        for data in messageBuffer {
-            _sendData(data, on: c)
+        guard case let (old, oldCore, box)? = taken else { return done() }
+        if let box { box.queue.async { box.flush() } }
+        old?.cancel()
+        withdrawRendezvous()
+        updateState { derivedState }
+        guard let oldCore else {
+            refreshRemote()
+            return done()
         }
-        // Must clear after replay — otherwise every subsequent reconnect re-sends
-        // this entire backlog again (duplicated stale logs/heartbeats indefinitely).
-        messageBuffer.removeAll()
-        DebugBridgeLog.log("[TTDebugBridge] 📤 Replayed \(count) buffered messages")
-    }
-    
-    // MARK: - Private: State (queue)
-    
-    private func _updateState(_ s: BridgeState) {
-        
-        let isChanged = (self.state != s)
-        self.state = s
-        if s == .connected {
-            UserDefaults.standard.set(true, forKey: Self.hasEverConnectedKey)
+        oldCore.queue.async {
+            oldCore.closeAll(reason: .suspended)
+            oldCore.queue.asyncAfter(deadline: .now() + Self.byeGrace, execute: done)
         }
-        ConnectionDiagnostics.shared.recordStateChange(s)
-        // Snapshot while still on `queue` — same thread `stateObservers` is mutated on, so
-        // this read needs no lock. The snapshot array itself is safe to use from main after.
-        let observers = Array(stateObservers.values)
-        DispatchQueue.main.async { [weak self] in
-            self?.onStateChange?(s)
-            observers.forEach { $0(s) }
-            // Also post notification so overlay and other observers can listen
-            // without overwriting the onStateChange callback
-            NotificationCenter.default.post(
-                name: .ttDebugBridgeStateDidChange,
-                object: self,
-                userInfo: ["state": s.rawValue]
-            )
-            
-            if TTDebugBridge.shared.config.isShowMessageLog {
-                DispatchQueue.main.async {
-                    if isChanged, self?.config.showStateNotice == true {
-                        if s == .connected {
-                            UIApplication.topViewController()?.onShowNoticeView(title: "🖥 TTDebugBridge", body: "Connected successfully to macOS TTBDebugPlus!", style: .SUCCESS)
-                        } else if s == .disconnected {
-                            UIApplication.topViewController()?.onShowNoticeView(title: "🖥 TTDebugBridge", body: "Connection failed or disconnected.", style: .WARNING)
-                        }
-                    }
-                }
-            }
+        refreshRemote() // queued after `closeAll`: LAN closes, relay sockets close after the byes
+    }
 
+    /// Time for `bye{suspended}` to leave before the background task ends.
+    static let byeGrace: TimeInterval = 0.3
+
+    /// Back in the foreground after a suspend: the listener opens again (maybe on another
+    /// port of the range); the Mac reconnects and resumes from the ring.
+    func resumeFromBackground() {
+        controlLock.lock()
+        defer { controlLock.unlock() }
+        let config: TTDebugBridge.Config? = lock.locked {
+            guard _started, _suspended else { return nil }
+            _suspended = false
+            return _config
         }
+        guard let config else { return }
+        let made = makeListener(config)
+        lock.locked { listener = made }
+        wire(made) // `.ready` → `.listening(port)`
+        refreshRemote()
     }
-    
-    // MARK: - Private: Network Path Monitor
-    
-    private func _startPathMonitor() {
-        _stopPathMonitor()
-        let monitor = NWPathMonitor()
-        monitor.pathUpdateHandler = { [weak self] path in
-            guard let self = self else { return }
-            let status: String
-            switch path.status {
-            case .satisfied: status = "satisfied"
-            case .unsatisfied: status = "unsatisfied"
-            case .requiresConnection: status = "requiresConnection"
-            @unknown default: status = "unknown"
-            }
 
-            let interfaces = path.availableInterfaces.map { $0.debugDescription }.joined(separator: ", ")
-            ConnectionDiagnostics.shared.recordEvent(
-                state: "network",
-                detail: "path=\(status) interfaces=[\(interfaces)]"
-            )
+    // MARK: Records
 
-            // Delivered on `queue` (monitor.start(queue:) below) — safe to touch state directly.
-            let wasSatisfied = self.lastPathStatus == .satisfied
-            self.lastPathStatus = path.status
+    func install(sink: Sink?) { lock.locked { _sink = sink } }
 
-            if path.status == .unsatisfied {
-                DebugBridgeLog.log("[TTDebugBridge] 🔄 Network path lost — Wi-Fi disconnected?")
-                // Previously this only logged — a connection pointed at a now-unreachable
-                // interface could sit "connected" for a long time. Proactively drop it.
-                if !self.connections.isEmpty {
-                    self._teardownConnection()
-                    self._updateState(.disconnected)
-                    self._startDiagnosticTimer()
-                }
-            } else if path.status == .satisfied, !wasSatisfied,
-                      self.config.isEnabled, self.state != .idle, self.readyEndpointKeys.isEmpty {
-                // Network just came back (Wi-Fi rejoin / network switch) — rebrowse now
-                // instead of waiting out the exponential backoff timer.
-                DebugBridgeLog.log("[TTDebugBridge] 🔄 Network path restored — rebrowsing now")
-                self.reconnectAttempt = 0
-                self._updateState(.browsing)
-                self._startBrowsing()
-            }
+    /// Hands a finished record to the session. No-op when stopped or not wired yet.
+    func submit(_ record: Record) {
+        let sink: Sink? = lock.locked { _started ? _sink : nil }
+        sink?(record)
+    }
+
+    /// True when a record would actually go somewhere — lets capture skip encoding.
+    var acceptsRecords: Bool { lock.locked { _started && _sink != nil } }
+
+    // MARK: Pairing (Keychain, `PairingStore`)
+
+    func pair(fromQR code: String, now: Date = Date()) throws -> TTDebugBridge.PairedMac {
+        let uri: PairingURI
+        do {
+            uri = try PairingURI.parse(code.trimmingCharacters(in: .whitespacesAndNewlines), now: now)
+        } catch PairingURI.ParseError.expired {
+            throw TTDebugBridge.PairError.expired
+        } catch PairingURI.ParseError.unsupportedVersion {
+            throw TTDebugBridge.PairError.unsupportedVersion
+        } catch {
+            throw TTDebugBridge.PairError.invalidCode
         }
-        monitor.start(queue: queue)
-        pathMonitor = monitor
+        // Keychain locked (EC-14) → kept in RAM and written on a later call.
+        // `viaQR` opens LAN for this Mac (AC-7); the QR's relay URL is kept for `RelayLink`.
+        let mac = store.save(secret: uri.secret, macId: uri.macId, macName: uri.macName, now: now,
+                             viaQR: true, relay: uri.relay).pairedMac
+        refreshRemote()
+        return mac
     }
 
-    private func _stopPathMonitor() {
-        pathMonitor?.cancel()
-        pathMonitor = nil
-        lastPathStatus = nil
+    /// Forgets the secret. A session already live with that Mac keeps running until it ends.
+    func unpair(macId: UUID) {
+        store.remove(macId: macId)
+        refreshRemote() // no QR Mac left → LAN closes; its relay link stops dialling
     }
 
-    // MARK: - Private: App Foreground/Background Lifecycle
+    var pairedMacs: [TTDebugBridge.PairedMac] { store.entries.map(\.pairedMac) }
 
-    private func _registerAppLifecycleObservers() {
-        _removeAppLifecycleObservers()
-        let nc = NotificationCenter.default
-        let didBecomeActive = nc.addObserver(
-            forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
-        ) { [weak self] _ in
-            self?._handleAppDidBecomeActive()
+    /// Tests only.
+    func resetForTesting() {
+        controlLock.lock()
+        defer { controlLock.unlock() }
+        let (old, oldCore, box, observer): (DebugListener?, SessionCore?, Outbox?, LifecycleObserver?) = lock.locked {
+            defer { listener = nil; core = nil; outbox = nil; emitter = nil; sampler = nil; lifecycle = nil }
+            return (listener, core, outbox, lifecycle)
         }
-        let didEnterBackground = nc.addObserver(
-            forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
-        ) { [weak self] _ in
-            self?._handleAppDidEnterBackground()
+        release(observer)
+        withdrawRendezvous()
+        if let oldCore { oldCore.queue.async { oldCore.closeAll(reason: .stopped) } }
+        if let box { box.queue.async { box.flush(); box.ring.close() } }
+        old?.cancel()
+        store.removeAllForTesting()
+        let targets: [AsyncStream<TTDebugBridge.State>.Continuation] = lock.locked {
+            _state = .idle
+            _config = TTDebugBridge.Config()
+            _started = false
+            _suspended = false
+            _appState = .active
+            _sink = nil
+            connectionHandler = nil
+            _port = nil
+            _peers = []
+            defer { continuations = [:] }
+            return Array(continuations.values)
         }
-        appLifecycleObservers = [didBecomeActive, didEnterBackground]
-    }
-
-    private func _removeAppLifecycleObservers() {
-        let nc = NotificationCenter.default
-        for token in appLifecycleObservers { nc.removeObserver(token) }
-        appLifecycleObservers.removeAll()
-    }
-
-    private func _handleAppDidEnterBackground() {
-        queue.async { [weak self] in
-            guard let self = self else { return }
-            DebugBridgeLog.log("[TTDebugBridge] 📱 App entered background")
-            ConnectionDiagnostics.shared.recordEvent(state: "lifecycle", detail: "app entered background")
-        }
-    }
-
-    private func _handleAppDidBecomeActive() {
-        queue.async { [weak self] in
-            guard let self = self else { return }
-            guard self.config.isEnabled, self.state != .idle else { return }
-            DebugBridgeLog.log("[TTDebugBridge] 📱 App became active — verifying connection")
-            ConnectionDiagnostics.shared.recordEvent(state: "lifecycle", detail: "app became active")
-            // The connection may have gone stale while suspended (OS often doesn't
-            // deliver network callbacks promptly to a backgrounded process). If we
-            // have no ready endpoint, force a fresh browse rather than waiting for
-            // backoff or a keepalive probe to eventually notice.
-            if self.readyEndpointKeys.isEmpty {
-                self.reconnectAttempt = 0
-                self._updateState(.browsing)
-                self._startBrowsing()
-            }
-        }
-    }
-    
-    // MARK: - Private: Diagnostic Timer
-    
-    /// Fires every 30s while not connected to print a diagnostic summary.
-    private func _startDiagnosticTimer() {
-        _stopDiagnosticTimer()
-        DispatchQueue.main.async { [weak self] in
-            guard let self = self else { return }
-            self.diagnosticTimer?.invalidate()
-            self.diagnosticTimer = Timer.scheduledTimer(
-                withTimeInterval: 30.0,
-                repeats: true
-            ) { [weak self] _ in
-                guard let self = self else { return }
-                guard self.state != .connected && self.state != .idle else { return }
-                self._printDiagnosticSummary()
-            }
-        }
-    }
-    
-    private func _stopDiagnosticTimer() {
-        DispatchQueue.main.async { [weak self] in
-            self?.diagnosticTimer?.invalidate()
-            self?.diagnosticTimer = nil
-        }
-    }
-    
-    private func _printDiagnosticSummary() {
-        let snapshot = ConnectionDiagnostics.shared.captureSnapshot(from: self)
-        let durationStr = String(format: "%.0fs", snapshot.stateDuration)
-        
-        var lines: [String] = []
-        lines.append("[TTDebugBridge] ──── Connection Diagnostic ────")
-        lines.append("  State: \(snapshot.bridgeState.rawValue.uppercased()) (\(durationStr))")
-        
-        let wifiStatus = snapshot.wifiConnected ? "✅" : "❌"
-        let ipInfo = snapshot.localIP ?? "N/A"
-        lines.append("  Wi-Fi: \(wifiStatus) \(ipInfo)")
-        
-        if snapshot.vpnActive {
-            lines.append("  VPN: ⚠️ Active")
-        }
-        
-        lines.append("  Browser: \(snapshot.browseResultCount) services found")
-        
-        // Add a contextual hint
-        switch snapshot.bridgeState {
-        case .browsing where snapshot.browseResultCount == 0:
-            lines.append("  Hint: Ensure TTBDebugPlus is running on Mac")
-        case .disconnected:
-            lines.append("  Hint: Reconnect attempt #\(snapshot.reconnectAttempt)")
-        default:
-            break
-        }
-        
-        lines.append("[TTDebugBridge] ────────────────────────────────")
-        
-        DebugBridgeLog.log(lines.joined(separator: "\n"))
-    }
-    
-    // MARK: - Public: Info.plist Self-Check
-
-    /// Checks the host app's Info.plist for the two keys Bonjour discovery requires. Returns
-    /// a list of problem descriptions (empty = correctly configured). Safe to call from any
-    /// thread — reads `Bundle.main.infoDictionary` only. Exposed publicly so UI (e.g.
-    /// `DebugBridgeStatusView`'s first-run checklist) can show a live ✓/✗ without duplicating
-    /// this logic.
-    public func checkInfoPlistConfiguration() -> [String] {
-        let info = Bundle.main.infoDictionary ?? [:]
-        var problems: [String] = []
-
-        let bonjourServices = info["NSBonjourServices"] as? [String] ?? []
-        if !bonjourServices.contains(config.serviceType) {
-            problems.append("Missing/incorrect \"NSBonjourServices\" (must include \"\(config.serviceType)\")")
-        }
-        if (info["NSLocalNetworkUsageDescription"] as? String)?.isEmpty ?? true {
-            problems.append("Missing \"NSLocalNetworkUsageDescription\"")
-        }
-        return problems
-    }
-
-    // MARK: - Private: Info.plist Self-Check
-
-    /// Missing `NSBonjourServices`/`NSLocalNetworkUsageDescription` makes `NWBrowser` fail with
-    /// a generic network error a few seconds later — indistinguishable from "no Mac on the
-    /// network" or "mDNS blocked". This turns that into a loud, actionable warning at the
-    /// moment `start()` is called, naming exactly what's missing and what to paste.
-    private func _validateInfoPlistConfiguration() {
-        let problems = checkInfoPlistConfiguration()
-        guard !problems.isEmpty else { return }
-
-        DebugBridgeLog.log("""
-        [TTDebugBridge] ⚠️⚠️⚠️ Info.plist is not configured for Bonjour discovery — the bridge \
-        will NEVER find TTBDebugPlus until this is fixed:
-          • \(problems.joined(separator: "\n  • "))
-        Add this to your app's Info.plist:
-          <key>NSLocalNetworkUsageDescription</key>
-          <string>Required for connecting to TTBDebugPlus on macOS to stream debug logs.</string>
-          <key>NSBonjourServices</key>
-          <array>
-              <string>\(config.serviceType)</string>
-          </array>
-        """)
-    }
-
-    // MARK: - Private: Local Network Permission Detection
-
-    /// `kDNSServiceErr_NoAuth` (-65555) — Bonjour's signal that this app's "Local Network"
-    /// privacy permission is denied (or not yet decided). Checked explicitly so this can be
-    /// surfaced as `.permissionDenied` instead of the generic `.disconnected`.
-    private static let dnsServiceErrNoAuth: Int32 = -65555
-
-    private func _isLocalNetworkPermissionError(_ error: NWError) -> Bool {
-        if case .dns(let code) = error {
-            return code == Self.dnsServiceErrNoAuth
-        }
-        return false
-    }
-
-    // MARK: - Private: Initial Network Info Log
-
-    private func _logNetworkInfo() {
-        let ip = NetworkDiagnosticUtils.getLocalIPAddress() ?? "N/A"
-        let vpn = NetworkDiagnosticUtils.isVPNActive() ? " | VPN: ⚠️ Active" : ""
-        let prefix = NetworkDiagnosticUtils.getNetworkPrefix() ?? "N/A"
-        DebugBridgeLog.log("[TTDebugBridge] 📡 Network: IP=\(ip) Subnet=\(prefix)\(vpn)")
-    }
-    
-    // MARK: - Private: Send Diagnostics to macOS
-    
-    private func _sendConnectionDiagnostics(to endpointKey: String) {
-        let payload = ConnectionDiagnosticsPayload(
-            localIP: NetworkDiagnosticUtils.getLocalIPAddress(),
-            subnetMask: NetworkDiagnosticUtils.getSubnetMask(),
-            networkPrefix: NetworkDiagnosticUtils.getNetworkPrefix(),
-            isVPN: NetworkDiagnosticUtils.isVPNActive(),
-            isWiFi: NetworkDiagnosticUtils.isWiFiConnected(),
-            sdkVersion: config.sdkVersion,
-            connectionAttempts: reconnectAttempt,
-            stateDurationSeconds: Date().timeIntervalSince(ConnectionDiagnostics.shared.stateEnteredAt)
-        )
-        _enqueueMessage(type: .connectionDiagnostics, payload: payload, targetEndpointKey: endpointKey)
-    }
-    
-    // MARK: - Private: System Metrics (safe from any thread)
-    
-    private func _getCPUUsage() -> Double {
-        var threadList: thread_act_array_t?
-        var threadCount = mach_msg_type_number_t()
-        guard task_threads(mach_task_self_, &threadList, &threadCount) == KERN_SUCCESS,
-              let threads = threadList else { return 0 }
-        
-        var total: Double = 0
-        for i in 0..<Int(threadCount) {
-            var info = thread_basic_info()
-            var count = mach_msg_type_number_t(MemoryLayout<thread_basic_info>.size / MemoryLayout<Int32>.size)
-            let r = withUnsafeMutablePointer(to: &info) {
-                $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
-                    thread_info(threads[i], thread_flavor_t(THREAD_BASIC_INFO), $0, &count)
-                }
-            }
-            if r == KERN_SUCCESS {
-                total += Double(info.cpu_usage) / Double(TH_USAGE_SCALE) * 100.0
-            }
-        }
-        
-        vm_deallocate(mach_task_self_,
-                      vm_address_t(bitPattern: threadList),
-                      vm_size_t(threadCount * UInt32(MemoryLayout<thread_t>.size)))
-        return total
-    }
-    
-    private func _getMemoryUsage() -> Double {
-        var info = mach_task_basic_info()
-        var count = mach_msg_type_number_t(MemoryLayout<mach_task_basic_info>.size) / 4
-        let r = withUnsafeMutablePointer(to: &info) {
-            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
-                task_info(mach_task_self_, task_flavor_t(MACH_TASK_BASIC_INFO), $0, &count)
-            }
-        }
-        return r == KERN_SUCCESS ? Double(info.resident_size) / 1_048_576.0 : 0
-    }
-    
-    private func _getDiskUsage() -> Double? {
-        guard let a = try? FileManager.default.attributesOfFileSystem(forPath: NSHomeDirectory()),
-              let total = a[.systemSize] as? Int64,
-              let free = a[.systemFreeSize] as? Int64 else { return nil }
-        return Double(total - free) / 1_048_576.0
+        for c in targets { c.finish() }
+        refreshRemote()
     }
 }
+
+// MARK: - Lock helper
+
+extension NSLock {
+    /// `NSLocking.withLock` needs iOS 16; this is the iOS 15 equivalent.
+    @inline(__always)
+    func locked<T>(_ body: () throws -> T) rethrows -> T {
+        lock()
+        defer { unlock() }
+        return try body()
+    }
+}
+#endif

@@ -75,42 +75,63 @@ struct DebugLogEntry: Identifiable {
 class DebugBridgeDemoViewModel: ObservableObject {
     @Published var logs: [DebugLogEntry] = []
     @Published var isLoading = false
-    @Published var bridgeStatus: String = "Checking..."
-    
+    @Published private(set) var bridgeState: TTDebugBridge.State = TTDebugBridge.state
+
     private let baseURL = "https://jsonplaceholder.typicode.com"
-    
-    init() {
-        updateBridgeStatus()
+
+    var bridgeStatus: String { Self.describe(bridgeState) }
+
+    /// Follows `TTDebugBridge.states` (current value first, then each change) until the
+    /// view's task is cancelled. No polling, no refresh button.
+    @MainActor func observeBridge() async {
+        for await state in TTDebugBridge.states {
+            bridgeState = state
+        }
     }
-    
-    func updateBridgeStatus() {
-        let state = TTDebugBridge.shared.state
-        bridgeStatus = state.rawValue
+
+    static func describe(_ state: TTDebugBridge.State) -> String {
+        switch state {
+        case .idle: return "off"
+        case .listening(let port): return "waiting on port \(port)"
+        case .live(let peer): return "live · \(peer.macName) · \(peer.path.rawValue)"
+        case .suspended: return "paused in background"
+        case .failed: return "no free port"
+        }
+    }
+
+    static func color(_ state: TTDebugBridge.State) -> Color {
+        switch state {
+        case .live: return .green
+        case .listening: return .orange
+        case .idle: return .gray
+        case .suspended: return .indigo
+        case .failed: return .red
+        }
     }
     
     // MARK: - API Calls
     
     func fetchPosts() {
         let endpoint = "\(baseURL)/posts?_limit=5"
-        sendConsoleLog(message: "📡 Fetching posts from JSONPlaceholder...", level: "info")
+        emitLog(message: "📡 Fetching posts from JSONPlaceholder...", level: "info")
         performAPICall(method: "GET", url: endpoint, title: "GET /posts")
     }
     
     func fetchComments() {
         let endpoint = "\(baseURL)/posts/1/comments"
-        sendConsoleLog(message: "📡 Fetching comments for post #1...", level: "info")
+        emitLog(message: "📡 Fetching comments for post #1...", level: "info")
         performAPICall(method: "GET", url: endpoint, title: "GET /posts/1/comments")
     }
     
     func fetchUsers() {
         let endpoint = "\(baseURL)/users"
-        sendConsoleLog(message: "📡 Fetching user directory...", level: "info")
+        emitLog(message: "📡 Fetching user directory...", level: "info")
         performAPICall(method: "GET", url: endpoint, title: "GET /users")
     }
     
     func fetchTodos() {
         let endpoint = "\(baseURL)/todos?_limit=10"
-        sendConsoleLog(message: "📡 Fetching todo list...", level: "info")
+        emitLog(message: "📡 Fetching todo list...", level: "info")
         performAPICall(method: "GET", url: endpoint, title: "GET /todos")
     }
     
@@ -121,7 +142,7 @@ class DebugBridgeDemoViewModel: ObservableObject {
             "body": "This post was created via TTDebugBridge demo to test API logging on TTBDebugPlus macOS app.",
             "userId": 1
         ]
-        sendConsoleLog(message: "📝 Creating a new post via POST request...", level: "info")
+        emitLog(message: "📝 Creating a new post via POST request...", level: "info")
         performAPICall(method: "POST", url: endpoint, title: "POST /posts", requestBody: body)
     }
     
@@ -133,20 +154,20 @@ class DebugBridgeDemoViewModel: ObservableObject {
             "body": "This post was updated via PUT request from TTBaseUIKitExample.",
             "userId": 1
         ]
-        sendConsoleLog(message: "✏️ Updating post #1 via PUT request...", level: "info")
+        emitLog(message: "✏️ Updating post #1 via PUT request...", level: "info")
         performAPICall(method: "PUT", url: endpoint, title: "PUT /posts/1", requestBody: body)
     }
     
     func deletePost() {
         let endpoint = "\(baseURL)/posts/1"
-        sendConsoleLog(message: "🗑 Deleting post #1 via DELETE request...", level: "warning")
+        emitLog(message: "🗑 Deleting post #1 via DELETE request...", level: "warning")
         performAPICall(method: "DELETE", url: endpoint, title: "DELETE /posts/1")
     }
     
     func fetchSinglePost() {
         let postId = Int.random(in: 1...100)
         let endpoint = "\(baseURL)/posts/\(postId)"
-        sendConsoleLog(message: "🔍 Fetching single post #\(postId)...", level: "info")
+        emitLog(message: "🔍 Fetching single post #\(postId)...", level: "info")
         performAPICall(method: "GET", url: endpoint, title: "GET /posts/\(postId)")
     }
     
@@ -155,12 +176,12 @@ class DebugBridgeDemoViewModel: ObservableObject {
         let body: [String: Any] = [
             "title": "Patched via TTDebugBridge"
         ]
-        sendConsoleLog(message: "🩹 Patching post #1 title via PATCH request...", level: "info")
+        emitLog(message: "🩹 Patching post #1 title via PATCH request...", level: "info")
         performAPICall(method: "PATCH", url: endpoint, title: "PATCH /posts/1", requestBody: body)
     }
     
     func runAllAPIs() {
-        sendConsoleLog(message: "🚀 Running ALL API demos sequentially...", level: "info")
+        emitLog(message: "🚀 Running ALL API demos sequentially...", level: "info")
         
         fetchPosts()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.fetchComments() }
@@ -172,13 +193,13 @@ class DebugBridgeDemoViewModel: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 3.5) { self.deletePost() }
         
         DispatchQueue.main.asyncAfter(deadline: .now() + 4.0) {
-            self.sendConsoleLog(message: "✅ All API demos completed! Check TTBDebugPlus on macOS.", level: "info")
+            self.emitLog(message: "✅ All API demos completed! Check TTBDebugPlus on macOS.", level: "info")
         }
     }
     
     func clearLogs() {
         logs.removeAll()
-        sendConsoleLog(message: "🧹 Local log view cleared.", level: "debug")
+        emitLog(message: "🧹 Local log view cleared.", level: "debug")
     }
     
     // MARK: - Private
@@ -188,7 +209,7 @@ class DebugBridgeDemoViewModel: ObservableObject {
         let startTime = Date()
         
         guard let requestURL = URL(string: url) else {
-            sendConsoleLog(message: "❌ Invalid URL: \(url)", level: "error")
+            emitLog(message: "❌ Invalid URL: \(url)", level: "error")
             isLoading = false
             return
         }
@@ -198,12 +219,9 @@ class DebugBridgeDemoViewModel: ObservableObject {
         request.setValue("application/json; charset=UTF-8", forHTTPHeaderField: "Content-Type")
         request.setValue("TTBaseUIKitExample/1.0", forHTTPHeaderField: "User-Agent")
         
-        var requestBodyString = ""
-        if let body = requestBody {
-            if let data = try? JSONSerialization.data(withJSONObject: body, options: .prettyPrinted) {
-                request.httpBody = data
-                requestBodyString = String(data: data, encoding: .utf8) ?? ""
-            }
+        if let body = requestBody,
+           let data = try? JSONSerialization.data(withJSONObject: body, options: .prettyPrinted) {
+            request.httpBody = data
         }
         
         let requestHeaders = request.allHTTPHeaderFields ?? [:]
@@ -216,19 +234,17 @@ class DebugBridgeDemoViewModel: ObservableObject {
                 self.isLoading = false
                 
                 if let error = error {
-                    self.sendConsoleLog(message: "❌ \(title) failed: \(error.localizedDescription)", level: "error")
+                    self.emitLog(message: "❌ \(title) failed: \(error.localizedDescription)", level: "error")
                     
-                    TTDebugBridge.shared.sendAPILog(
+                    TTDebugBridge.logAPI(.init(
+                        date: startTime,
                         method: method,
                         url: url,
-                        statusCode: 0,
                         requestHeaders: requestHeaders,
-                        requestBody: requestBodyString,
-                        responseHeaders: [:],
-                        responseBody: "Error: \(error.localizedDescription)",
-                        durationMs: duration,
-                        sizeBytes: 0
-                    )
+                        requestBody: request.httpBody,
+                        duration: duration / 1000,
+                        error: error.localizedDescription
+                    ))
                     
                     self.addLogEntry(type: .api, title: title, detail: "Error: \(error.localizedDescription)", statusCode: 0, method: method)
                     return
@@ -237,26 +253,25 @@ class DebugBridgeDemoViewModel: ObservableObject {
                 let httpResponse = response as? HTTPURLResponse
                 let statusCode = httpResponse?.statusCode ?? 0
                 let responseHeaders = (httpResponse?.allHeaderFields as? [String: String]) ?? [:]
-                let responseBody = String(data: data ?? Data(), encoding: .utf8) ?? ""
                 let sizeBytes = data?.count ?? 0
                 
                 // Send API log to TTBDebugPlus via Debug Bridge
-                TTDebugBridge.shared.sendAPILog(
+                TTDebugBridge.logAPI(.init(
+                    date: startTime,
                     method: method,
                     url: url,
-                    statusCode: statusCode,
                     requestHeaders: requestHeaders,
-                    requestBody: requestBodyString,
+                    requestBody: request.httpBody,
+                    status: statusCode,
                     responseHeaders: responseHeaders,
-                    responseBody: responseBody,
-                    durationMs: duration,
-                    sizeBytes: sizeBytes
-                )
+                    responseBody: data,
+                    duration: duration / 1000
+                ))
                 
                 // Send console log summarizing the result
                 let sizeStr = ByteCountFormatter.string(fromByteCount: Int64(sizeBytes), countStyle: .file)
                 let durationStr = String(format: "%.0fms", duration)
-                self.sendConsoleLog(
+                self.emitLog(
                     message: "✅ \(title) → \(statusCode) | \(durationStr) | \(sizeStr)",
                     level: statusCode >= 400 ? "error" : "info"
                 )
@@ -268,14 +283,9 @@ class DebugBridgeDemoViewModel: ObservableObject {
         }.resume()
     }
     
-    private func sendConsoleLog(message: String, level: String) {
-        TTDebugBridge.shared.sendConsoleLog(
-            level: level,
-            subsystem: "DebugBridgeDemo",
-            message: message,
-            sourceFile: "DebugBridgeDemoView.swift",
-            sourceLine: 0
-        )
+    private func emitLog(message: String, level: String) {
+        TTDebugBridge.log(message, level: TTDebugBridge.LogLevel(rawValue: level) ?? .debug,
+                          subsystem: "DebugBridgeDemo")
         
         addLogEntry(type: .console, title: message, detail: "Level: \(level)", statusCode: nil, method: nil)
     }
@@ -315,6 +325,10 @@ struct DebugBridgeDemoView: View {
                     // Quick Actions
                     sectionHeader(title: "⚡ Quick Actions", subtitle: "Batch operations & utilities")
                     quickActionsRow
+
+                    // Soak Test
+                    sectionHeader(title: "🧪 Soak Test", subtitle: "Stress the connection: log flood, huge body, frozen main thread")
+                    soakLink
                     
                     // Log Feed
                     sectionHeader(title: "📜 Live Log Feed", subtitle: "\(viewModel.logs.count) entries")
@@ -326,8 +340,8 @@ struct DebugBridgeDemoView: View {
             .navigationBarTitle("DebugBridge", displayMode: .inline)
             .onAppear {
                 UITabBar.showTabBar(animated: true)
-                viewModel.updateBridgeStatus()
             }
+            .task { await viewModel.observeBridge() }
         }
         .navigationViewStyle(.stack)
         .onAppear {
@@ -353,26 +367,56 @@ struct DebugBridgeDemoView: View {
             }
             .maxWidth(alignment: .leading)
             
-            // Refresh Button
-            Button(action: { viewModel.updateBridgeStatus() }) {
-                Image(systemName: "arrow.clockwise")
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundColor(Color(XView.viewBgNavColor))
+            // Details: pairing, paired list, stop/start (SDK screen)
+            NavigationLink(destination: DebugBridgeStatusView()) {
+                TTBaseSUIHStack(alignment: .center, spacing: 4, bg: .clear) {
+                    Text("Details")
+                        .font(.system(size: 13, weight: .semibold))
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12, weight: .semibold))
+                }
+                .foregroundColor(Color(XView.viewBgNavColor))
             }
+            .accessibilityHint("Shows pairing and connection details")
         }
+        .accessibilityElement(children: .contain)
         .pAll(16)
         .cornerRadius(14)
-        .bg(byDef: Color.white)
+        .bg(byDef: Color(.secondarySystemGroupedBackground))
         .baseShadow(color: .black.opacity(0.06), radius: 6, x: 0, y: 3)
     }
     
-    private var statusColor: Color {
-        switch viewModel.bridgeStatus {
-        case "Connected": return .green
-        case "Browsing", "Connecting": return .orange
-        case "Idle": return .gray
-        default: return .red
+    private var statusColor: Color { DebugBridgeDemoViewModel.color(viewModel.bridgeState) }
+
+    // MARK: - Soak Link
+    private var soakLink: some View {
+        NavigationLink(destination: DebugBridgeSoakView()) {
+            TTBaseSUIHStack(alignment: .center, spacing: 10, bg: .clear) {
+                Image(systemName: "waveform.path.ecg")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundColor(.pink)
+                    .frame(width: 36, height: 36)
+                    .background(Color.pink.opacity(0.12))
+                    .cornerRadius(10)
+                TTBaseSUIVStack(alignment: .leading, spacing: 1, bg: .clear) {
+                    Text("Open Soak Test")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(.primary)
+                    Text("30 min run · counts drops and reconnects")
+                        .font(.system(size: 10))
+                        .foregroundColor(.secondary)
+                }
+                .maxWidth(alignment: .leading)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(.secondary)
+            }
+            .pAll(10)
+            .cornerRadius(12)
+            .bg(byDef: Color(.secondarySystemGroupedBackground))
+            .baseShadow(color: .black.opacity(0.04), radius: 4, x: 0, y: 2)
         }
+        .buttonStyle(PlainButtonStyle())
     }
     
     // MARK: - About TTBDebugPlus
@@ -417,15 +461,15 @@ struct DebugBridgeDemoView: View {
                         
                         stepRow(number: "1", icon: "arrow.down.circle.fill", color: .blue,
                                 title: "Download & Install",
-                                detail: "Download TTBDebugPlus-Installer.dmg (5.8 MB), drag to Applications.")
+                                detail: "Download TTBDebugPlus-Installer.dmg, drag it to Applications and open it.")
                         
-                        stepRow(number: "2", icon: "wifi", color: .green,
-                                title: "Same Wi-Fi Network",
-                                detail: "Ensure Mac & iPhone/Simulator are on the same Wi-Fi. Open TTBDebugPlus on Mac.")
+                        stepRow(number: "2", icon: "cable.connector", color: .green,
+                                title: "Connect",
+                                detail: "USB cable or Simulator: connects by itself, no setup. Wi-Fi or relay: tap Details → Scan QR Code once.")
                         
                         stepRow(number: "3", icon: "play.circle.fill", color: .orange,
                                 title: "Run iOS App",
-                                detail: "Build & Run your iOS app. TTDebugBridge auto-discovers macOS via Bonjour in < 2 seconds.")
+                                detail: "Build & Run in Debug. The status above turns Live as soon as TTBDebugPlus connects.")
                     }
                     
                     // Features Grid
@@ -458,7 +502,7 @@ struct DebugBridgeDemoView: View {
                         Image(systemName: "info.circle.fill")
                             .font(.system(size: 12))
                             .foregroundColor(.secondary)
-                        Text("Requires TTBaseUIKit v2.3.0+ • macOS 14+ • Bonjour (same Wi-Fi)")
+                        Text("TTBaseUIKit 3.0 or later • Debug builds only")
                             .font(.system(size: 11))
                             .foregroundColor(.secondary)
                     }
@@ -468,7 +512,7 @@ struct DebugBridgeDemoView: View {
             }
         }
         .cornerRadius(14)
-        .bg(byDef: Color.white)
+        .bg(byDef: Color(.secondarySystemGroupedBackground))
         .baseShadow(color: .black.opacity(0.06), radius: 6, x: 0, y: 3)
     }
     
@@ -589,7 +633,7 @@ struct DebugBridgeDemoView: View {
             }
             .pAll(10)
             .cornerRadius(12)
-            .bg(byDef: Color.white)
+            .bg(byDef: Color(.secondarySystemGroupedBackground))
             .baseShadow(color: .black.opacity(0.04), radius: 4, x: 0, y: 2)
         }
         .buttonStyle(PlainButtonStyle())
@@ -658,7 +702,7 @@ struct DebugBridgeDemoView: View {
             }
         }
         .cornerRadius(14)
-        .bg(byDef: Color.white)
+        .bg(byDef: Color(.secondarySystemGroupedBackground))
         .baseShadow(color: .black.opacity(0.04), radius: 4, x: 0, y: 2)
     }
     
@@ -737,6 +781,254 @@ struct DebugBridgeDemoView: View {
         let f = DateFormatter()
         f.dateFormat = "HH:mm:ss.SSS"
         return f
+    }
+}
+
+// MARK: - Soak Test
+/// Stresses the bridge the way 5-TEST_PLAN does: a log flood (#3), a 50 MB body (#2) and a
+/// frozen main thread (#9), while counting drops and reconnects for the 30-minute run (PRD G1).
+final class DebugBridgeSoakViewModel: ObservableObject {
+    static let floodRate = 1_000          // logs per second
+    static let floodSeconds = 60
+    static let floodTotal = floodRate * floodSeconds
+    static let hugeBodyBytes = 50 * 1_024 * 1_024
+    static let soakTarget: TimeInterval = 30 * 60
+
+    @Published private(set) var state: TTDebugBridge.State = TTDebugBridge.state
+    @Published private(set) var startedAt: Date?
+    @Published private(set) var drops = 0
+    @Published private(set) var reconnects = 0
+    @Published private(set) var floodSent = 0
+    @Published private(set) var isFlooding = false
+    @Published private(set) var events: [String] = []
+
+    private var wasLive = false
+    private var droppedSinceLive = false
+    private var floodTimer: DispatchSourceTimer?
+    private let work = DispatchQueue(label: "TTBaseUIKitExample.soak", qos: .utility)
+
+    var isRunning: Bool { startedAt != nil }
+
+    deinit { floodTimer?.cancel() }
+
+    @MainActor func observe() async {
+        for await state in TTDebugBridge.states { apply(state) }
+    }
+
+    private func apply(_ newState: TTDebugBridge.State) {
+        let live: Bool
+        if case .live = newState { live = true } else { live = false }
+        if isRunning {
+            if wasLive && !live && newState != .suspended {
+                drops += 1
+                droppedSinceLive = true
+                note("Dropped → \(DebugBridgeDemoViewModel.describe(newState))")
+            }
+            if !wasLive && live && droppedSinceLive {
+                reconnects += 1
+                droppedSinceLive = false
+                note("Reconnected")
+            }
+        }
+        wasLive = live
+        state = newState
+    }
+
+    // MARK: Run
+
+    func toggleRun() {
+        if isRunning {
+            note("Stopped after \(Self.clock(Date().timeIntervalSince(startedAt ?? Date()))) · drops \(drops) · reconnects \(reconnects)")
+            startedAt = nil
+        } else {
+            drops = 0; reconnects = 0; droppedSinceLive = false
+            startedAt = Date()
+            note("Started · state \(DebugBridgeDemoViewModel.describe(state))")
+        }
+    }
+
+    // MARK: Stress (5-TEST_PLAN #3, #2, #9)
+
+    /// 1,000 logs/s for 60 s from a background queue. Paced by elapsed time, so a slow
+    /// tick catches up instead of drifting.
+    func flood() {
+        guard !isFlooding else { return }
+        isFlooding = true
+        floodSent = 0
+        note("Flood: \(Self.floodRate.formatted()) logs/s × \(Self.floodSeconds) s")
+        let start = DispatchTime.now()
+        var sent = 0
+        let timer = DispatchSource.makeTimerSource(queue: work)
+        timer.schedule(deadline: .now(), repeating: .milliseconds(10), leeway: .milliseconds(2))
+        timer.setEventHandler { [weak self] in
+            let elapsed = Double(DispatchTime.now().uptimeNanoseconds - start.uptimeNanoseconds) / 1e9
+            let target = min(Self.floodTotal, Int(elapsed * Double(Self.floodRate)))
+            while sent < target {
+                sent += 1
+                TTDebugBridge.log("soak flood #\(sent)", level: .debug, subsystem: "Soak", category: "flood")
+            }
+            let done = sent >= Self.floodTotal
+            if done || sent % 100 == 0 {
+                DispatchQueue.main.async {
+                    guard let self else { return }
+                    self.floodSent = sent
+                    if done { self.finishFlood() }
+                }
+            }
+        }
+        floodTimer = timer
+        timer.resume()
+    }
+
+    private func finishFlood() {
+        guard isFlooding else { return }
+        floodTimer?.cancel()
+        floodTimer = nil
+        isFlooding = false
+        note("Flood done: \(floodSent.formatted()) logs")
+    }
+
+    /// One API record with a 50 MB response body. The SDK keeps the first 256 KB inline
+    /// and marks the rest truncated; the Mac's ping should stay under 100 ms.
+    func sendHugeBody() {
+        note("Sending a 50 MB response body…")
+        work.async { [weak self] in
+            let body = Data(repeating: 0x41, count: Self.hugeBodyBytes)
+            TTDebugBridge.logAPI(.init(method: "GET",
+                                       url: "https://example.com/soak/50mb",
+                                       requestHeaders: ["Accept": "application/octet-stream"],
+                                       status: 200,
+                                       responseHeaders: ["Content-Type": "application/octet-stream",
+                                                         "Content-Length": "\(Self.hugeBodyBytes)"],
+                                       responseBody: body,
+                                       duration: 0.5))
+            DispatchQueue.main.async { self?.note("50 MB body handed to the bridge") }
+        }
+    }
+
+    /// Blocks the main thread for 2 s. The bridge runs off the main thread, so the
+    /// connection must stay live.
+    func freezeMainThread() {
+        note("Freezing the main thread for 2 s")
+        DispatchQueue.main.async { [weak self] in
+            Thread.sleep(forTimeInterval: 2)
+            self?.note("Main thread back")
+        }
+    }
+
+    // MARK: Helpers
+
+    private func note(_ text: String) {
+        let time = Self.timeFormatter.string(from: Date())
+        events.insert("\(time)  \(text)", at: 0)
+        if events.count > 30 { events.removeLast(events.count - 30) }
+    }
+
+    static func clock(_ seconds: TimeInterval) -> String {
+        let s = Int(seconds)
+        return String(format: "%02d:%02d", s / 60, s % 60)
+    }
+
+    private static let timeFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "HH:mm:ss"
+        return f
+    }()
+}
+
+struct DebugBridgeSoakView: View {
+    @StateObject private var model = DebugBridgeSoakViewModel()
+
+    var body: some View {
+        List {
+            Section {
+                HStack(spacing: 10) {
+                    Circle()
+                        .fill(DebugBridgeDemoViewModel.color(model.state))
+                        .frame(width: 10, height: 10)
+                        .accessibilityHidden(true)
+                    Text(DebugBridgeDemoViewModel.describe(model.state))
+                        .font(.system(.subheadline, design: .monospaced))
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("Bridge state: \(DebugBridgeDemoViewModel.describe(model.state))")
+
+                if let startedAt = model.startedAt {
+                    TimelineView(.periodic(from: startedAt, by: 1)) { context in
+                        let elapsed = context.date.timeIntervalSince(startedAt)
+                        metric("Elapsed",
+                               "\(DebugBridgeSoakViewModel.clock(elapsed)) / \(DebugBridgeSoakViewModel.clock(DebugBridgeSoakViewModel.soakTarget))",
+                               good: true)
+                    }
+                }
+                metric("Drops", "\(model.drops)", good: model.drops == 0)
+                metric("Reconnects", "\(model.reconnects)", good: model.reconnects == 0)
+
+                Button(action: model.toggleRun) {
+                    Label(model.isRunning ? "Stop Soak" : "Start Soak",
+                          systemImage: model.isRunning ? "stop.circle.fill" : "play.circle.fill")
+                }
+            } header: {
+                Text("Connection")
+            } footer: {
+                Text("Pass: 30 minutes with 0 drops and 0 reconnects. Also try a 60 s breakpoint and 5 min in the background while it runs.")
+            }
+
+            Section {
+                Button(action: model.flood) {
+                    HStack {
+                        Label("Flood 1,000 logs/s for 60 s", systemImage: "water.waves")
+                        Spacer()
+                        if model.isFlooding || model.floodSent > 0 {
+                            Text("\(model.floodSent.formatted()) / \(DebugBridgeSoakViewModel.floodTotal.formatted())")
+                                .font(.system(.caption, design: .monospaced))
+                                .foregroundColor(.secondary)
+                        }
+                    }
+                }
+                .disabled(model.isFlooding)
+
+                Button(action: model.sendHugeBody) {
+                    Label("Send a 50 MB response body", systemImage: "shippingbox.fill")
+                }
+
+                Button(action: model.freezeMainThread) {
+                    Label("Freeze the main thread for 2 s", systemImage: "tortoise.fill")
+                }
+            } header: {
+                Text("Stress")
+            } footer: {
+                Text("The connection should stay Live through each of these.")
+            }
+
+            Section {
+                if model.events.isEmpty {
+                    Text("No events yet").foregroundColor(.secondary)
+                } else {
+                    ForEach(Array(model.events.enumerated()), id: \.offset) { _, line in
+                        Text(line)
+                            .font(.system(.caption, design: .monospaced))
+                            .lineLimit(2)
+                    }
+                }
+            } header: {
+                Text("Events")
+            }
+        }
+        .listStyle(.insetGrouped)
+        .navigationBarTitle("Soak Test", displayMode: .inline)
+        .task { await model.observe() }
+    }
+
+    private func metric(_ title: String, _ value: String, good: Bool) -> some View {
+        HStack {
+            Text(title)
+            Spacer()
+            Text(value)
+                .font(.system(.body, design: .monospaced))
+                .foregroundColor(good ? .primary : .red)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 

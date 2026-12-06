@@ -9,7 +9,7 @@ version: "2.0.0"
 > **MANDATORY** — These laws apply to ALL TTBaseUIKit skill workflows.
 > Load this fragment once per session. Do not duplicate.
 
-1. **iOS 14+ ONLY** — never use iOS 15+/16+/17+ APIs without `@available`
+1. **iOS 15+ ONLY** — never use iOS 16+/17+ APIs without `@available`
 2. **TTBaseUIKit COMPONENTS** — never use raw UIKit when TTBaseUIKit exists
 3. **TTViewCodable MVVM** — UIKit views must use TTViewCodable protocol
 4. **TTBaseSUI FOR SWIFTUI** — use TTBaseSUI* wrappers for SwiftUI
@@ -23,14 +23,12 @@ version: "2.0.0"
 
 ---
 
-## iOS 14+ API Quick Reference
+## iOS 15+ API Quick Reference
 
-| Never (iOS 15+) | Use Instead (iOS 14+) |
+| Never (iOS 16+/17+, without `@available`) | Use Instead (iOS 15+) |
 |---|---|
-| `.task { }` | `.onAppear { Task { } }` |
 | `NavigationStack` | `SUIBaseView` |
 | `#Preview { }` | `PreviewProvider` |
-| `.foregroundStyle()` | `.foregroundColor()` |
 | `@Observable` | `ObservableObject` + `@Published` |
 | `.clipShape(.rect())` | `.clipShape(RoundedRectangle())` |
 

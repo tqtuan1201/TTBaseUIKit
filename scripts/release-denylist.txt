@@ -1,0 +1,24 @@
+# check-release-symbols.sh deny-list (AC-32).
+# One entry per line: <kind> <text>. Blank lines and # comments are ignored.
+#   string  <text>   must not appear in `strings -a` of any Mach-O in the Release app
+#   import  <symbol> must not appear in `nm -u` (imported symbols survive stripping)
+#
+# Type names declared inside `#if DEBUG` under Support/DebugBridge are added
+# automatically; list here only what the source scan cannot see.
+
+# Debug-only UI text (DebugBridgeStatusView, #if DEBUG).
+string Scan QR to pair over Wi-Fi
+
+# Camera: the QR scanner is DEBUG-only (AC-C6 = B), so a Release app links no capture class.
+import _OBJC_CLASS_$_AVCaptureDevice
+import _OBJC_CLASS_$_AVCaptureMetadataOutput
+
+# Private UIKit selectors / classes a debug tool might reach for. None is used today;
+# they stay here so a future capture feature cannot ship them outside `#if DEBUG`.
+string recursiveDescription
+string _ivarDescription
+string _methodDescription
+string _shortMethodDescription
+string _autolayoutTrace
+string UIDebuggingInformationOverlay
+string _printHierarchy

@@ -1,5 +1,5 @@
 ---
-description: "Scaffold a reusable TTBaseSUI SwiftUI view component such as a card, row, header, badge, empty state, or custom cell. Supports English and Vietnamese prompt intents. iOS 14+."
+description: "Scaffold a reusable TTBaseSUI SwiftUI view component such as a card, row, header, badge, empty state, or custom cell. Supports English and Vietnamese prompt intents. iOS 15+."
 ---
 
 # ttb-skill-sui-view - TTBaseSUI View Builder

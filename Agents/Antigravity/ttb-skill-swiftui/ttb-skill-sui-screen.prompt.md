@@ -1,5 +1,5 @@
 ---
-description: "Scaffold a TTBaseSUI SwiftUI screen using SUIBaseView, TTBaseUIKit tokens, and TTBaseNavigationLink. Supports English and Vietnamese prompt intents. iOS 14+."
+description: "Scaffold a TTBaseSUI SwiftUI screen using SUIBaseView, TTBaseUIKit tokens, and TTBaseNavigationLink. Supports English and Vietnamese prompt intents. iOS 15+."
 ---
 
 # ttb-skill-sui-screen - TTBaseSUI Screen Builder
@@ -194,7 +194,7 @@ Preferred card chain:
 1. Every screen must be wrapped in `SUIBaseView`.
 2. Every navigation path must use `TTBaseNavigationLink(destination:label:isAnimation:)` with closure-based `destination`, closure-based `label`, and explicit `isAnimation: true` unless disabling animation is required.
 3. Prefer `TTBaseSUI*` components before native SwiftUI.
-4. Use iOS 14-compatible APIs only: no `.task`, `NavigationStack`, `#Preview`, `.foregroundStyle`, or `.scrollIndicators`.
+4. Use iOS 15-compatible APIs only: no `NavigationStack`, `#Preview`, or `.scrollIndicators` (iOS 16+/17+) without `@available`.
 5. Use `TTView`, `TTSize`, and `TTFont` tokens instead of hardcoded colors and sizes.
 6. Use localization helpers for user-visible strings.
 7. Use `.onAppear { }` for lifecycle loading.

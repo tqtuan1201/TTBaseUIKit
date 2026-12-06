@@ -165,27 +165,25 @@ extension LogViewHelper {
             self?.viewModel.isShow = false
         })
 
-        // Scan QR Code — quick pair with TTBDebugPlus without opening Debug Bridge
+        // Scan QR Code — quick pair with TTBDebugPlus without opening Debug Bridge.
+        // DEBUG only: the scanner (camera) is compiled out of release builds (AC-C6).
+        #if DEBUG && canImport(SwiftUI) && canImport(AVFoundation) && !os(tvOS)
         ac.addAction(UIAlertAction(title: "SCAN QR CODE", style: .default) { [weak self] _ in
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
                 self?.openQRCodeScanner()
             }
             self?.viewModel.isShow = false
         })
+        #endif
 
         // Debug Bridge
         ac.addAction(UIAlertAction(title: "DEBUG BRIDGE", style: .default) { [weak self] _ in
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-                #if canImport(SwiftUI)
-                if #available(iOS 14.0, *) {
-                    if let topVC = UIApplication.topViewController() {
-                        let bridgeVC = DebugBridgeViewController()
-                        let nav = UINavigationController(rootViewController: bridgeVC)
-                        nav.modalPresentationStyle = .fullScreen
-                        topVC.presentDef(vc: nav, type: .overFullScreen, transitionStyle: .coverVertical)
-                    }
+                if let topVC = UIApplication.topViewController() {
+                    let nav = UINavigationController(rootViewController: DebugBridgeViewController())
+                    nav.modalPresentationStyle = .fullScreen
+                    topVC.presentDef(vc: nav, type: .overFullScreen, transitionStyle: .coverVertical)
                 }
-                #endif
             }
             self?.viewModel.isShow = false
         })
@@ -226,34 +224,24 @@ extension LogViewHelper {
         UIApplication.topViewController()?.present(ac, animated: true)
     }
 
-    /// Presents the shared `QRScannerView` for LAN / relay pairing without opening Debug Bridge.
+    /// Presents `QRScannerView` to pair with a TTBDebugPlus Mac (Wi-Fi / relay) without opening Debug Bridge.
     private func openQRCodeScanner() {
-        #if canImport(SwiftUI) && canImport(AVFoundation)
-        if #available(iOS 14.0, *) {
-            guard let topVC = UIApplication.topViewController() else { return }
-            let scanner = QRScannerView { code in
-                // Apply pairing immediately; toast after scanner dismiss animation.
-                let result = TTDebugBridge.shared.handlePairingQRPayload(code)
-                let style: TTBaseNotificationViewConfig.NOTIFICATION_TYPE =
-                    result.isSuccess ? .SUCCESS : .WARNING
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                    UIApplication.topViewController()?.onShowNoticeView(
-                        body: result.userMessage,
-                        style: style
-                    )
-                }
+        #if DEBUG && canImport(SwiftUI) && canImport(AVFoundation) && !os(tvOS)
+        guard let topVC = UIApplication.topViewController() else { return }
+        let scanner = QRScannerView { code in
+            let outcome = DebugBridgeStatusModel.pairOutcome(for: code)
+            let body = outcome.message
+            let style: TTBaseNotificationViewConfig.NOTIFICATION_TYPE = outcome.success ? .SUCCESS : .WARNING
+            // Toast after the scanner's dismiss animation.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                UIApplication.topViewController()?.onShowNoticeView(body: body, style: style)
             }
-            let host = UIHostingController(rootView: scanner)
-            host.modalPresentationStyle = .fullScreen
-            host.view.backgroundColor = .black
-            topVC.presentDef(vc: host, type: .overFullScreen, transitionStyle: .coverVertical)
-            return
         }
+        let host = UIHostingController(rootView: scanner)
+        host.modalPresentationStyle = .fullScreen
+        host.view.backgroundColor = .black
+        topVC.presentDef(vc: host, type: .overFullScreen, transitionStyle: .coverVertical)
         #endif
-        UIApplication.topViewController()?.onShowNoticeView(
-            body: "QR scanning requires iOS 14 or later. Use DEBUG BRIDGE → Enter IP instead.",
-            style: .WARNING
-        )
     }
 
     private func openLogList() {

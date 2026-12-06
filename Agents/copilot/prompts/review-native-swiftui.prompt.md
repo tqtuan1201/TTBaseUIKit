@@ -1,27 +1,24 @@
 ---
-description: "Review native SwiftUI code for iOS 14+ API, accessibility, performance, design, and design token compliance"
+description: "Review native SwiftUI code for iOS 15+ API, accessibility, performance, design, and design token compliance"
 ---
 
 # Review Native SwiftUI Code
 
-Review SwiftUI code for correctness, iOS 14+ API usage, accessibility, performance, design, and TTBaseUIKit token compliance. Report only genuine problems. Based on swiftui-pro best practices adapted for iOS 14+.
+Review SwiftUI code for correctness, iOS 15+ API usage, accessibility, performance, design, and TTBaseUIKit token compliance. Report only genuine problems. Based on swiftui-pro best practices adapted for iOS 15+.
 
 > ⚠️ This reviews **native SwiftUI** code. For TTBaseSUI* compliance reviews, use `fix-swiftui-compliance` instead.
 
 ## Check 1 — iOS Version Compliance (🔴 Critical)
 
-| ❌ Avoid (higher iOS required) | ✅ iOS 14+ Replacement |
+| ❌ Avoid (higher iOS required) | ✅ iOS 15+ Replacement |
 |---|---|
-| `foregroundStyle()` (iOS 15+) | `foregroundColor()` |
 | `cornerRadius(N)` (deprecated) | `clipShape(RoundedRectangle(cornerRadius: N))` |
 | `NavigationStack { }` (iOS 16+) | `SUIBaseView` (screens) or `NavigationView` (components) |
 | `navigationDestination(for:)` (iOS 16+) | `NavigationLink(destination:)` |
 | `.scrollIndicators(.hidden)` (iOS 16+) | `ScrollView(showsIndicators: false)` |
 | `#Preview { }` (iOS 17+) | `PreviewProvider` protocol |
-| `.topBarLeading/.topBarTrailing` (iOS 15+) | `.navigationBarLeading/.navigationBarTrailing` |
-| `.task { }` (iOS 15+) | `.onAppear { Task { } }` |
+| `.topBarLeading/.topBarTrailing` (iOS 17+) | `.navigationBarLeading/.navigationBarTrailing` |
 | `animation(.x)` (no value) | `.animation(.x, value: y)` |
-| `overlay { content }` (iOS 15+ closure) | `overlay(content)` (iOS 14 view param) |
 | `@Observable` (iOS 17+) | `ObservableObject` + `@Published` |
 | `containerRelativeFrame()` (iOS 17+) | `GeometryReader` or `.frame()` |
 

@@ -1,6 +1,6 @@
 ---
 name: "ttb-skill-swiftui"
-description: "SwiftUI full-stack development for TTBaseUIKit apps. Use for SwiftUI/SUIBaseView/TTBaseSUI screens, reusable SwiftUI views, list/grid screens, SwiftUI ViewModels, and native SwiftUI fallback when TTBaseSUI has no equivalent. Supports English and Vietnamese user prompts. iOS 14+."
+description: "SwiftUI full-stack development for TTBaseUIKit apps. Use for SwiftUI/SUIBaseView/TTBaseSUI screens, reusable SwiftUI views, list/grid screens, SwiftUI ViewModels, and native SwiftUI fallback when TTBaseSUI has no equivalent. Supports English and Vietnamese user prompts. iOS 15+."
 version: "2.4.0"
 date_updated: "2026-05-30"
 risk: "safe"
@@ -80,7 +80,7 @@ output:
     - native_swiftui_fallback_when_needed
     - swiftui_viewmodel_when_needed
     - verification_report
-  completion_gate: "SUIBaseView + TTBaseNavigationLink when navigating + iOS 14 compatibility + build verification"
+  completion_gate: "SUIBaseView + TTBaseNavigationLink when navigating + iOS 15 compatibility + build verification"
 confidence:
   auto_route: ">= 0.78 for SwiftUI, TTBaseSUI, SUIBaseView, SwiftUI list/view/screen/viewmodel intents"
   clarify: "0.55-0.77 when the user says screen/view but does not specify UIKit or SwiftUI"
@@ -94,7 +94,7 @@ fallback:
 2. Extract requirements from text, screenshots, mockups, or existing code. Preserve visual hierarchy, spacing, states, copy intent, and navigation behavior.
 3. Inspect the local codebase for existing patterns, token names, localization style, target folders, and project registration requirements.
 4. Prefer TTBaseSUI components. If falling back to native SwiftUI, name the missing TTBaseSUI equivalent in the implementation notes.
-5. Implement with iOS 14-compatible SwiftUI and TTBaseUIKit tokens.
+5. Implement with iOS 15-compatible SwiftUI and TTBaseUIKit tokens.
 6. Add or update localization keys when the project uses localization.
 7. Register new files in the Xcode project when needed.
 8. Run build verification and fix issues until `BUILD SUCCEEDED`, with a maximum of three fix attempts before reporting blockers.
@@ -107,11 +107,11 @@ When the user provides an image, screenshot, or detailed visual description:
 - Match layout order, alignment, approximate spacing, typography hierarchy, color roles, icon intent, and component states using TTBaseUIKit tokens.
 - Do not invent unrelated sections or marketing copy.
 - If information is missing, infer conservative defaults from nearby project patterns and clearly state the assumption.
-- Validate that generated screens still satisfy accessibility, dynamic text resilience, and iOS 14 API constraints.
+- Validate that generated screens still satisfy accessibility, dynamic text resilience, and iOS 15 API constraints.
 
 ## Core SwiftUI Rules
 
-1. iOS 14+ only: no `NavigationStack`, `.task`, `#Preview`, `.foregroundStyle`, `.scrollIndicators`, `@Observable`, or iOS 15+ APIs without `@available`.
+1. iOS 15+ only: no `NavigationStack`, `#Preview`, `.scrollIndicators`, `@Observable`, or other iOS 16+/17+ APIs without `@available`.
 2. Every full SwiftUI screen uses `SUIBaseView`.
 3. Navigation between SwiftUI screens uses `TTBaseNavigationLink`.
 4. Use `TTBaseSUI*` components before native SwiftUI primitives.
@@ -207,7 +207,7 @@ After implementation:
 
 1. Ensure every new Swift file is part of the Xcode target.
 2. Run the project verification command used by the repository, preferably `xcodebuild` or the shared `ttb-verify.sh` script when present.
-3. Check for iOS 14 API compatibility and TTBaseUIKit token compliance.
+3. Check for iOS 15 API compatibility and TTBaseUIKit token compliance.
 4. Complete only when the build succeeds, or report exact blocking errors after three failed repair attempts.
 
 ## Anti-Patterns

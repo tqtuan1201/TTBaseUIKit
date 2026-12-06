@@ -92,7 +92,7 @@ See `ttb-skill-refactor.prompt.md` for detailed steps:
 |-------|-------|
 | 1 | Component Migration — TTBaseSUI wrappers |
 | 2 | Modifier Migration — token-based styling |
-| 3 | iOS 14+ Compliance — API compatibility |
+| 3 | iOS 15+ Compliance — API compatibility |
 | 4 | View Composition — extract subviews |
 
 ## Rules
@@ -110,7 +110,7 @@ See `ttb-skill-refactor.prompt.md` for detailed steps:
 - `ttb-skill-shared/rules/ttb-rule-memory-leaks.md` — Memory leak detection
 - `ttb-skill-shared/refs/ttb-ref-ttbaseuikit.md` — TTBaseUIKit API reference
 - `ttb-skill-shared/refs/ttb-ref-ttbasesui.md` — TTBaseSUI component reference
-- `ttb-skill-shared/refs/ttb-ref-ios14-compatibility.md` — iOS 14 API guide
+- `ttb-skill-shared/refs/ttb-ref-ios14-compatibility.md` — iOS 15 API guide
 
 ## Output Format
 

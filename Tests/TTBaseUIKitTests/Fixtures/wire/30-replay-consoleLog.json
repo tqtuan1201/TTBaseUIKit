@@ -1,0 +1,26 @@
+{
+  "context": {
+    "key": "none",
+    "link": "usb"
+  },
+  "description": "replay of a record from the previous run",
+  "encodeExact": true,
+  "expect": "ok",
+  "frame": {
+    "flags": 4,
+    "payloadJson": [
+      {
+        "level": "fault",
+        "message": "crash before exit",
+        "ts": 1796196749413
+      }
+    ],
+    "replay": {
+      "originSeq": 931,
+      "originSessionId": "9F2C0000-0000-4000-8000-0000000000A0"
+    },
+    "seq": 18210,
+    "type": 16
+  },
+  "name": "30-replay-consoleLog"
+}

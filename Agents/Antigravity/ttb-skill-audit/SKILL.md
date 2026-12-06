@@ -68,7 +68,7 @@ Anti-patterns: do not hide findings behind summaries; do not fix before reportin
 
 | Dimension | Weight | Check |
 |-----------|--------|-------|
-| iOS 14+ API | 15% | No iOS 15+/16+/17+ APIs |
+| iOS 15+ API | 15% | No iOS 16+/17+ APIs |
 | TTBaseUIKit Compliance | 20% | All components, no raw UIKit |
 | Config Tokens | 15% | TTView/TTSize/TTFont everywhere |
 | MVVM Separation | 15% | ViewModel pure, VC thin |

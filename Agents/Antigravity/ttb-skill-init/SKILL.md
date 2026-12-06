@@ -13,7 +13,7 @@ tags: ["init", "project-setup", "mvvm-c", "ttbaseuikit", "localization", "debug"
 
 > TTBaseUIKit project initialization skill.
 > Run FIRST before any other TTBaseUIKit skill (uikit, swiftui, bugfix, refactor, audit).
-> MVVM-C Structure | TTBaseUIKitConfig | Localization | TTBDebugPlus | iOS 14+
+> MVVM-C Structure | TTBaseUIKitConfig | Localization | TTBDebugPlus | iOS 15+
 
 ## Mandatory Preflight Execution Gate
 
@@ -89,7 +89,7 @@ Every existing TTBaseUIKit skill (uikit, swiftui, bugfix, refactor, audit) **ass
 | MVVM-C folder structure | Cannot create files in expected paths |
 | Coordinators scaffolded | Navigation flow breaks |
 | Xcode project registered files | xcodebuild fails with "file not found" |
-| iOS 14+ deployment target | iOS 15+/16+/17+ API calls crash |
+| iOS 15+ deployment target | iOS 16+/17+ API calls crash without `@available` |
 
 This skill creates the **correct foundation** so all other skills work without errors.
 
@@ -102,7 +102,7 @@ This skill creates the **correct foundation** so all other skills work without e
 
 ## 11 Iron Laws + Init Guardrails
 
-1. **iOS 14+ ONLY** — no iOS 15+/16+/17+ APIs without `@available`
+1. **iOS 15+ ONLY** — no iOS 16+/17+ APIs without `@available`
 2. **TTBaseUIKit COMPONENTS** — never use raw UIKit when TTBaseUIKit exists
 3. **TTViewCodable MVVM** — UIKit views must use TTViewCodable protocol
 4. **TTBaseSUI FOR SWIFTUI** — use TTBaseSUI* wrappers for SwiftUI
@@ -158,7 +158,7 @@ Phase 8: xcodebuild Verification  → BUILD SUCCEEDED → READY FOR BUILDING
 - `ttb-skill-shared/phases/ttb-phase-verify.md` — 5-layer post-build verification
 - `ttb-skill-shared/refs/ttb-ref-ttbaseuikit.md` — TTBaseUIKit API reference
 - `ttb-skill-shared/refs/ttb-ref-config-tokens.md` — TTView/TTSize/TTFont tokens
-- `ttb-skill-shared/refs/ttb-ref-ios14-compatibility.md` — iOS 14 API guide
+- `ttb-skill-shared/refs/ttb-ref-ios14-compatibility.md` — iOS 15 API guide
 
 ## Integration with Other Skills
 

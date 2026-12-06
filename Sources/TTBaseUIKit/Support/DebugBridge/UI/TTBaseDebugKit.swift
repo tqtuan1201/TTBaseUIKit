@@ -7,7 +7,6 @@
 
 import Foundation
 import UIKit
-import UIKit
 import PencilKit
 
 fileprivate class DrawingViewController: UIViewController {
@@ -41,22 +40,16 @@ fileprivate class DrawingViewController: UIViewController {
         // Gán công cụ vẽ mới
         canvasView.tool = PKInkingTool(.pen, color: .red, width: 10)
         
-        if #available(iOS 14.0, *) {
-            canvasView.drawingPolicy = .anyInput
-        } else {
-            // Fallback on earlier versions
-        }
+        canvasView.drawingPolicy = .anyInput
         canvasView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         view.addSubview(canvasView)
 
-        // iOS 14+: hiển thị tool picker
-        if #available(iOS 14.0, *) {
-            if (self.view.window ?? UIApplication.shared.windows.first) != nil {
-                let toolPicker = PKToolPicker()
-                toolPicker.setVisible(true, forFirstResponder: canvasView)
-                toolPicker.addObserver(canvasView)
-                canvasView.becomeFirstResponder()
-            }
+        // Hiển thị tool picker
+        if (self.view.window ?? UIApplication.shared.windows.first) != nil {
+            let toolPicker = PKToolPicker()
+            toolPicker.setVisible(true, forFirstResponder: canvasView)
+            toolPicker.addObserver(canvasView)
+            canvasView.becomeFirstResponder()
         }
 
         navigationItem.rightBarButtonItem = UIBarButtonItem(title: "Done", style: .done, target: self, action: #selector(doneTapped))

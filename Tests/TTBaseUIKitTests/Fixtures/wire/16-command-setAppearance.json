@@ -1,0 +1,22 @@
+{
+  "context": {
+    "key": "session",
+    "link": "usb"
+  },
+  "description": "command signed with sessionKey",
+  "encodeExact": true,
+  "expect": "ok",
+  "frame": {
+    "flags": 2,
+    "payloadJson": {
+      "args": {
+        "style": "dark"
+      },
+      "id": "C0FFEE00-0000-4000-8000-000000000002",
+      "name": "setAppearance"
+    },
+    "seq": 3,
+    "type": 32
+  },
+  "name": "16-command-setAppearance"
+}

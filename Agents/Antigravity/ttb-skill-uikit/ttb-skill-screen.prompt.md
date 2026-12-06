@@ -151,7 +151,7 @@ extension {Name}ViewController {
 
 ### 4. Verify Checklist
 
-- [ ] iOS 14+ APIs only
+- [ ] iOS 15+ APIs only
 - [ ] All TTBaseUIKit components used (`TTBaseUIView`, `TTBaseUILabel`, `TTBaseUIButton`, etc.)
 - [ ] `TTBaseUIViewController<TTBaseUIView>` — generic base class
 - [ ] `[weak self]` in ALL closures

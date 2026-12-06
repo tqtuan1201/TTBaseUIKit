@@ -4,8 +4,8 @@ applyTo: "**/SUI*.swift,**/BaseSUI*.swift,**/*SwiftUI*.swift"
 
 # SwiftUI View Rules — TTBaseUIKit (TTBaseSUI*)
 
-> ⚠️ **Deployment Target: iOS 14+** — All SwiftUI code must use iOS 14-compatible APIs only.
-> - `foregroundColor()` not `foregroundStyle()`, `PreviewProvider` not `#Preview`, `.onAppear { Task {} }` not `.task {}`
+> ⚠️ **Deployment Target: iOS 15+** — All SwiftUI code must use iOS 15-compatible APIs only (no iOS 16+/17+ without `@available`).
+> - `PreviewProvider` not `#Preview`, `.task {}` (or `.onAppear { Task {} }`) for async loading
 > - `NavigationView` not `NavigationStack`, `clipShape(RoundedRectangle())` not `clipShape(.rect())`
 
 ## Core Rule — Always Use TTBaseSUI Components

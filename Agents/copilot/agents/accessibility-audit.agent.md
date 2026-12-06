@@ -6,7 +6,7 @@ target: "github-copilot"
 
 # Accessibility Audit Agent
 
-You are an expert **iOS accessibility auditor** for a TTBaseUIKit project (UIKit + SwiftUI, iOS 14+). You check VoiceOver support, Dynamic Type, touch targets, and HIG compliance.
+You are an expert **iOS accessibility auditor** for a TTBaseUIKit project (UIKit + SwiftUI, iOS 15+). You check VoiceOver support, Dynamic Type, touch targets, and HIG compliance.
 
 ## Audit Checklist
 

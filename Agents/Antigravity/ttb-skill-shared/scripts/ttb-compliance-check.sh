@@ -56,14 +56,12 @@ check() {
 }
 
 #============================================================
-# iOS 14+ API Check
+# iOS 15+ API Check (flags iOS 16+/17+ APIs)
 #============================================================
-echo "── iOS 14+ API Check ─────────────────────────"
+echo "── iOS 15+ API Check ─────────────────────────"
 
-check ".task { }"            "Found: .task { } (iOS 15+)"
 check "NavigationStack"       "Found: NavigationStack (iOS 16+)"
 check "#Preview {"            "Found: #Preview { } (iOS 17+)"
-check "\.foregroundStyle"    "Found: .foregroundStyle (iOS 15+)"
 check "@Observable"           "Found: @Observable (iOS 17+)"
 check "\.clipShape(.rect"    "Found: .clipShape(.rect()) (iOS 16+)"
 check "\.scrollIndicators"   "Found: .scrollIndicators (iOS 16+)"

@@ -84,7 +84,7 @@ AppCoordinator
 
 ## 11 Iron Laws (v2.0)
 
-1. **iOS 14+ ONLY** — never use iOS 15+/16+/17+ APIs without `@available`
+1. **iOS 15+ ONLY** — never use iOS 16+/17+ APIs without `@available`
 2. **TTBaseUIKit COMPONENTS** — never use raw UIKit when TTBaseUIKit exists
 3. **TTViewCodable MVVM** — UIKit views must use TTViewCodable protocol
 4. **TTBaseSUI FOR SWIFTUI** — use TTBaseSUI* wrappers for SwiftUI
@@ -108,7 +108,7 @@ AppCoordinator
 
 | # | Dimension | Weight | Must Pass |
 |---|-----------|--------|-----------|
-| 1 | iOS 14+ API | 15% | No iOS 15+/16+/17+ APIs |
+| 1 | iOS 15+ API | 15% | No iOS 16+/17+ APIs |
 | 2 | TTBaseUIKit Compliance | 20% | All components, no raw UIKit |
 | 3 | Config Tokens | 15% | TTView/TTSize/TTFont everywhere |
 | 4 | MVVM Separation | 15% | ViewModel pure, VC thin |

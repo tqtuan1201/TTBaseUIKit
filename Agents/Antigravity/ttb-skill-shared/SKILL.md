@@ -64,7 +64,7 @@ ttb-skill-shared/
 │   ├── ttb-ref-ttbasesui.md              ← TTBaseSUI component reference
 │   ├── ttb-ref-ttbaseuikit.md             ← TTBaseUIKit API reference
 │   ├── ttb-ref-config-tokens.md            ← Colors, sizes, fonts
-│   ├── ttb-ref-ios14-compatibility.md      ← iOS 14 API compatibility guide
+│   ├── ttb-ref-ios14-compatibility.md      ← iOS 15 API compatibility guide
 │   ├── ttb-ref-swiftui-performance.md      ← SwiftUI performance optimization
 │   ├── ttb-ref-swiftui-architecture.md      ← Clean Architecture for SwiftUI
 │   └── ttb-ref-navigation.md             ← Navigation pattern reference (NEW)
@@ -86,7 +86,7 @@ ttb-skill-shared/
 
 ## 11 Iron Laws (All Skills)
 
-1. **iOS 14+ ONLY** — never use iOS 15+/16+/17+ APIs without `@available`
+1. **iOS 15+ ONLY** — never use iOS 16+/17+ APIs without `@available`
 2. **TTBaseUIKit COMPONENTS** — never use raw UIKit when TTBaseUIKit exists
 3. **TTViewCodable MVVM** — UIKit views must use TTViewCodable protocol
 4. **TTBaseSUI FOR SWIFTUI** — use TTBaseSUI* wrappers for SwiftUI

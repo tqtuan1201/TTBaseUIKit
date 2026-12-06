@@ -8,7 +8,7 @@ Create a new UIKit screen following TTBaseUIKit and MVVM standards for this iOS 
 
 ## Rules
 
-- **iOS 14+ APIs only** — no `UIButtonConfiguration` (iOS 15+), `UISheetPresentationController` (iOS 15+), or other iOS 15+/16+/17+ APIs
+- **iOS 15+ APIs only** — no `UIContentUnavailableConfiguration` (iOS 17+) or other iOS 16+/17+ APIs without `@available`
 - ViewController extends `BaseUIViewController` (NOT plain UIViewController)
 - Add subviews to `self.contentView` (NOT `self.view`)
 - All UI components: `TTBaseUILabel`, `TTBaseUIButton`, `TTBaseUITextField`, `TTBaseUIView`

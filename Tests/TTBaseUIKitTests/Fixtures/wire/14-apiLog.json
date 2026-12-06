@@ -1,0 +1,32 @@
+{
+  "context": {
+    "key": "none",
+    "link": "usb"
+  },
+  "description": "apiLog with base64 bodies and URL containing slashes",
+  "encodeExact": true,
+  "expect": "ok",
+  "frame": {
+    "flags": 0,
+    "payloadJson": {
+      "durationMs": 231,
+      "id": "C0FFEE00-0000-4000-8000-000000000001",
+      "method": "POST",
+      "reqBody": "eyJ1IjoiYSJ9",
+      "reqHeaders": {
+        "Content-Type": "application/json"
+      },
+      "resBody": "eyJvayI6dHJ1ZX0=",
+      "resHeaders": {
+        "Content-Length": "11"
+      },
+      "status": 200,
+      "truncated": false,
+      "ts": 1796196754413,
+      "url": "https://api.example.com/v1/login?x=1"
+    },
+    "seq": 302,
+    "type": 17
+  },
+  "name": "14-apiLog"
+}

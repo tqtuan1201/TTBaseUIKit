@@ -1,6 +1,6 @@
 ---
 name: "ttb-skill-native-swiftui-components"
-description: "Build reusable native SwiftUI UI components using 100% standard SwiftUI primitives with TTBaseUIKit design tokens, localization, chainable modifiers, and project architecture rules. NO TTBaseSUI wrappers. iOS 14+."
+description: "Build reusable native SwiftUI UI components using 100% standard SwiftUI primitives with TTBaseUIKit design tokens, localization, chainable modifiers, and project architecture rules. NO TTBaseSUI wrappers. iOS 15+."
 version: "2.3.0"
 date_updated: "2026-05-30"
 risk: "safe"
@@ -12,7 +12,7 @@ tags: ["swiftui", "native-swiftui", "components", "design-tokens", "routing"]
 # ttb-skill-native-swiftui-components
 
 > Build reusable native SwiftUI UI components using 100% standard SwiftUI primitives with TTBaseUIKit design tokens.
-> NO TTBaseSUI wrappers | TTBaseUIKit rules still mandatory | iOS 14+
+> NO TTBaseSUI wrappers | TTBaseUIKit rules still mandatory | iOS 15+
 
 ## Mandatory Preflight Execution Gate
 
@@ -42,7 +42,7 @@ This skill is for **reusable native SwiftUI components only**.
 
 - Use native SwiftUI primitives only: `Text`, `Button`, `VStack`, `HStack`, `ZStack`, `Image`, `Toggle`, `TextField`, `ScrollView`, `LazyVStack`, `LazyHStack`, `LazyVGrid`, `LazyHGrid`, `GeometryReader`, `PreferenceKey`, `Shape`, `ViewModifier`.
 - Do **not** use `TTBaseSUI*` wrappers inside this skill: no `TTBaseSUIText`, `TTBaseSUIButton`, `TTBaseSUIVStack`, `TTBaseSUIScroll`, `TTBaseNavigationLink`, or `SUIBaseView` for atomic components.
-- Still obey TTBaseUIKit project standards: file headers, folder structure, `MARK`, tokens, localization, iOS 14 compatibility, ViewModel ownership, weak captures, chainable modifiers, accessibility, and build verification.
+- Still obey TTBaseUIKit project standards: file headers, folder structure, `MARK`, tokens, localization, iOS 15 compatibility, ViewModel ownership, weak captures, chainable modifiers, accessibility, and build verification.
 - If the request is a full screen, navigation flow, or TTBaseSUI wrapper work, route to `ttb-skill-swiftui` (`/ttb-sui-screen`, `/ttb-native-screen`, `/ttb-sui-view`) instead of using this skill.
 
 ## Routing Contract
@@ -53,7 +53,7 @@ input:
   optional: [accessibility_requirements, token_mapping, interaction_model, preview_examples]
 output:
   artifacts: [native_swiftui_component, previews, tokenized_styles, verification_report]
-  completion_gate: "iOS 14 native SwiftUI + TTBaseUIKit tokens + no TTBaseSUI wrapper misuse"
+  completion_gate: "iOS 15 native SwiftUI + TTBaseUIKit tokens + no TTBaseSUI wrapper misuse"
 confidence:
   auto_route: ">= 0.78 for native SwiftUI reusable component intents"
   clarify: "0.55-0.77 when prompt could mean a full screen instead of a component"
@@ -128,7 +128,7 @@ Dùng khi cần build component mà **không có trong TTBaseSUI**:
 - Custom `BadgeView` với animation
 - Custom `RatingView` với interaction
 - Custom `ChipView` với multi-state
-- Custom chart component using iOS 14-safe SwiftUI drawing primitives
+- Custom chart component using iOS 15-safe SwiftUI drawing primitives
 - Custom `BottomSheetView` với drag gesture
 - Custom `SnackbarView` với queue logic
 
@@ -358,7 +358,7 @@ struct SelfOwnedComponent: View {
 
 ## Native SwiftUI Iron Laws
 
-1. **iOS 14+ ONLY** — no `.task`, `NavigationStack`, `#Preview`, `.foregroundStyle()`, `AsyncImage`, `PhotosPicker`, or other iOS 15+ APIs.
+1. **iOS 15+ ONLY** — no `NavigationStack`, `#Preview`, `PhotosPicker`, or other iOS 16+/17+ APIs without `@available`.
 2. **100% Native SwiftUI primitives inside `/native-*`** — no `TTBaseSUI*`, no `SUIBaseView`, no `TTBaseNavigationLink` in atomic components.
 3. **TTBaseUIKit project structure is mandatory** — follow existing folders, naming, access control, file headers, `MARK` sections, Xcode project registration, and shared verification scripts.
 4. **TTView/TTSize/TTFont tokens only** — no hardcoded design colors/sizes/fonts unless required for geometry math.
@@ -371,7 +371,7 @@ struct SelfOwnedComponent: View {
 11. **Chainable extensions mandatory** — prefer `.pAll()`, `.pHorizontal()`, `.bg()`, `.corner()`, `.baseShadow()`, `.size()`, `.maxWidth()` in modifier chains.
 12. **Accessibility always** — `.accessibilityLabel(XText(...))`, `.accessibilityHint(XText(...))` where helpful, Dynamic Type-safe layout.
 13. **`@ViewBuilder` / `Group` instead of `AnyView`** — avoid type erasure unless there is no reasonable alternative.
-14. **PreviewProvider at bottom** — use iOS 14-compatible previews, sample localization keys, and token backgrounds; no raw preview copy.
+14. **PreviewProvider at bottom** — use iOS 15-compatible previews, sample localization keys, and token backgrounds; no raw preview copy.
 15. **MARKER COMMENT at top of every generated file** — keep TTBaseUIKit agent marker and native SwiftUI note.
 
 ## Component Categories
@@ -397,7 +397,7 @@ struct SelfOwnedComponent: View {
 - `ttb-skill-shared/rules/ttb-rule-anti-patterns.md` — SwiftUI anti-patterns + decision matrix
 - `ttb-skill-shared/rules/ttb-rule-coding-standards.md` — File headers, MARK sections
 - `ttb-skill-shared/refs/ttb-ref-config-tokens.md` — Color/size/font tokens
-- `ttb-skill-shared/refs/ttb-ref-ios14-compatibility.md` — iOS 14 API guide
+- `ttb-skill-shared/refs/ttb-ref-ios14-compatibility.md` — iOS 15 API guide
 - `ttb-skill-shared/fragments/ttb-iron-laws.frag.md` — Iron Laws
 - `ttb-skill-swiftui/SKILL.md` — SUIBaseView, navigation, TTBaseSUI, chainable modifier source rules
 
@@ -412,7 +412,7 @@ Before generating or editing any native component, check:
 - Are VM ownership wrappers correct (`@StateObject` vs `@ObservedObject`)?
 - Do class/VM escaping closures use `[weak self]`?
 - Is `body` under 40 lines with extracted subviews?
-- Does the file use only iOS 14-compatible APIs?
+- Does the file use only iOS 15-compatible APIs?
 - Does the component follow current project folder/naming/project registration conventions?
 
 ## Audit Checklist
@@ -421,7 +421,7 @@ Run this checklist against `SKILL.md`, `refs/`, and every `ttb-skill-native-*.pr
 
 - No production code sample emits `Text("...")`, `Button("...")`, or `.accessibilityLabel("...")`; use `XText` keys or `String(format: XText(...))`.
 - No tappable component uses `.onTapGesture`; use `Button`/native controls. Use `.onTapHandle` only for non-control gestures such as a dimming overlay.
-- No iOS 15+ SwiftUI APIs: `.task`, `NavigationStack`, `#Preview`, `.foregroundStyle`, `AsyncImage`, `.animation(_:value:)`.
+- No iOS 16+/17+ SwiftUI APIs without `@available`: `NavigationStack`, `#Preview`, `PhotosPicker`, `@Observable`.
 - No `TTBaseSUI*`, `SUIBaseView`, or `TTBaseNavigationLink` in generated `/native-*` code samples.
 - No `AnyView` in generated samples; use `@ViewBuilder`, generic content, or `Group`.
 - Prefer chainable modifiers over raw `.padding`, `.background`, `.clipShape`, `.shadow`, and `.frame` when an equivalent extension exists.

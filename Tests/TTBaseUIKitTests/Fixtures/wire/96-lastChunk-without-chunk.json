@@ -1,0 +1,18 @@
+{
+  "context": {
+    "key": "none",
+    "link": "usb"
+  },
+  "description": "bit4 set without bit3",
+  "encodeExact": false,
+  "expect": {
+    "error": "reservedFlags"
+  },
+  "frame": {
+    "flags": 16,
+    "payloadHex": "00",
+    "seq": 8,
+    "type": 17
+  },
+  "name": "96-lastChunk-without-chunk"
+}

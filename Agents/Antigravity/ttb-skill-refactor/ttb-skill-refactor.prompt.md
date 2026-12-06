@@ -102,13 +102,11 @@ User says: "refactor", "clean up code", "restructure", "migrate to TTViewCodable
 | `.redacted(reason:)` | `.skeleton()` |
 | `.onTapGesture { }` | `.onTapHandle { }` |
 
-### Phase 3 -- iOS 14+ Compliance
-| Higher iOS | iOS 14+ Replacement |
+### Phase 3 -- iOS 15+ Compliance
+| Higher iOS (16+/17+) | iOS 15+ Replacement |
 |-----------|-------------------|
-| `.foregroundStyle()` | `.foregroundColor()` |
 | `NavigationStack { }` | `SUIBaseView` |
 | `#Preview { }` | `PreviewProvider` |
-| `.task { }` | `.onAppear { Task { } }` |
 | `@Observable` | `ObservableObject` + `@Published` |
 
 ### Phase 4 -- View Composition

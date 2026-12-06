@@ -1,0 +1,9 @@
+{
+  "entries": [
+    {
+      "fingerprint": "ba754b76ada54acf",
+      "reason": "Wire test vector 07-pairRequest: secret is the fixed bytes 0x00..0x1F (deterministic fixture), not a real key. Reviewed and approved by the repo owner.",
+      "date": "2026-12-06"
+    }
+  ]
+}

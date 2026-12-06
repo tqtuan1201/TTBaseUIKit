@@ -569,8 +569,8 @@ import PackageDescription
 let package = Package(
     name: "{ProjectName}",
     platforms: [
-        .iOS(.v14),
-        .macOS(.v10_15),
+        .iOS(.v15),
+        .macOS(.v12),
     ],
     products: [
         .library(
@@ -872,16 +872,11 @@ class {Feature}Coordinator: BaseCoordinator {
 
 Only if user selected YES for TTBDebugPlus in Phase 0.
 
-### Setup TTBaseDebugKit
+### On-device debug kit (TTBaseDebugKit)
 
-In `AppDelegate.swift`, add after TTBaseUIKitConfig:
+Already on when `TTBaseUIKitConfig...start(withViewLog: true)` is called (Phase 5). Nothing else to add.
 
-```swift
-// TTBDebugPlus Setup
-TTBaseDebugKit.setup()
-```
-
-### Debug Bridge (Optional - macOS companion)
+### Debug Bridge (macOS companion, TTBaseUIKit 3.0+)
 
 Create `Core/Utilities/DebugBridgeConfig.swift`:
 
@@ -891,39 +886,40 @@ Create `Core/Utilities/DebugBridgeConfig.swift`:
 //  {AppName}
 //
 import Foundation
+import TTBaseUIKit
 
 enum DebugBridgeConfig {
-    static let serverHost = "localhost"
-    static let serverPort = 8080
-    static let autoConnect = true
-    static let enableLogIntercept = true
-
+    /// Call once at launch (AppDelegate / App.init). USB + Simulator need no setup.
     static func configure() {
-        TTDebugBridge.shared.configure(
-            host: serverHost,
-            port: serverPort
-        )
-
-        if enableLogIntercept {
-            LogInterceptor.shared.start()
-        }
-
-        if autoConnect {
-            TTDebugBridge.shared.connect()
-        }
+        #if DEBUG
+        TTDebugBridge.start()
+        // Relay for other networks: TTDebugBridge.start(.init(relay: URL(string: "wss://relay.example.com")))
+        // USB + Simulator only (no Local Network prompt): TTDebugBridge.start(.init(lan: false))
+        #endif
     }
 }
 ```
+
+Logging (wrap in `#if DEBUG` where it is not `TTBPrint`):
+
+```swift
+TTBPrint("Loaded", level: .info, subsystem: "Home")      // replaces print()
+TTDebugBridge.log("Token refreshed", level: .debug, subsystem: "Auth")
+TTDebugBridge.logAPI(.init(method: "GET", url: url.absoluteString, requestHeaders: headers,
+                           status: http.statusCode, responseBody: data, duration: elapsed))
+```
+
+URLSession is not captured automatically — call `logAPI` from the app's network layer.
 
 ### TTBDebugPlus Info
 
 To use TTBDebugPlus:
 
-1. Download `TTBDebugPlus-Installer.dmg` from TTBaseUIKit releases
-2. Install the macOS companion app
-3. Run the companion app on macOS
-4. Ensure iOS device/simulator and Mac are on the same network
-5. The app will auto-detect and connect
+1. Download `TTBDebugPlus-Installer.dmg` (internal build, signed with Developer ID)
+2. Install and open the macOS companion app — there is no server to start
+3. Run the iOS app on a USB-connected device or a Simulator: it appears automatically
+4. Wi-Fi: add `NSLocalNetworkUsageDescription` + `NSBonjourServices` (`_ttbdebug._tcp`) to Info.plist, then pair once — Mac **Pair with QR…**, iPhone `DebugBridgeViewController()` → Scan
+5. Every frame is HMAC-signed with the pairing secret; see `TTBDebugPlus/source/Protocol/PROTOCOL.md`
 
 ---
 

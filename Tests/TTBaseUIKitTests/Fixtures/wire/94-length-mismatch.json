@@ -1,0 +1,22 @@
+{
+  "context": {
+    "key": "none",
+    "link": "usb"
+  },
+  "description": "one extra trailing byte",
+  "encodeExact": false,
+  "expect": {
+    "error": "lengthMismatch"
+  },
+  "frame": {
+    "flags": 0,
+    "payloadJson": {
+      "appState": "active",
+      "mainLagMs": 0,
+      "t": 1796196754413
+    },
+    "seq": 6,
+    "type": 5
+  },
+  "name": "94-length-mismatch"
+}

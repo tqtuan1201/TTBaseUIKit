@@ -1,0 +1,22 @@
+{
+  "context": {
+    "key": "none",
+    "link": "usb"
+  },
+  "description": "flags bit5 set",
+  "encodeExact": false,
+  "expect": {
+    "error": "reservedFlags"
+  },
+  "frame": {
+    "flags": 32,
+    "payloadJson": {
+      "appState": "active",
+      "mainLagMs": 0,
+      "t": 1796196754413
+    },
+    "seq": 5,
+    "type": 5
+  },
+  "name": "92-reserved-flags"
+}

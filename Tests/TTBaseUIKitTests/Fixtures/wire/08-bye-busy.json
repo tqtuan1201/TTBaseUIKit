@@ -1,0 +1,18 @@
+{
+  "context": {
+    "key": "paired",
+    "link": "usb"
+  },
+  "description": "bye busy signed with K0",
+  "encodeExact": true,
+  "expect": "ok",
+  "frame": {
+    "flags": 2,
+    "payloadJson": {
+      "reason": "busy"
+    },
+    "seq": 0,
+    "type": 8
+  },
+  "name": "08-bye-busy"
+}

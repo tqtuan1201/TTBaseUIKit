@@ -26,7 +26,7 @@ Describe the bug: error message, crash log, or unexpected behavior.
    - Missing `resMess.onCheckSuccess()` in API callbacks
    - Missing `removeObserver` in deinit
    - SwiftUI: `SUIBaseView` nested in NavigationView
-   - SwiftUI: iOS 15+ APIs used (`.task{}`, `NavigationStack`, `@Observable`)
+   - SwiftUI: iOS 16+/17+ APIs used without `@available` (`NavigationStack`, `@Observable`, `#Preview`)
 4. **Propose fix** with before/after code
 5. **Verify impact** — check fix doesn't break other callers
 

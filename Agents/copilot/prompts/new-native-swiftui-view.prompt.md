@@ -138,7 +138,7 @@ struct {Name}CardView_Previews: PreviewProvider {
 - Use **100% standard SwiftUI** — no `TTBaseSUI*` wrappers, no `SUIBaseView` (views ≠ screens)
 - Data via `let` properties, callbacks via `var` closures
 - `XView.*`, `XSize.*`, `XFont.*` tokens — never hardcode colors/sizes
-- iOS 14+: `foregroundColor()`, `clipShape(RoundedRectangle())`, `PreviewProvider`
+- iOS 15+ (no iOS 16+/17+ without `@available`): `clipShape(RoundedRectangle())`, `PreviewProvider`
 - **Use `Button` for tappable views** — never `onTapGesture` as substitute for `Button`
 - Minimum 44×44 tap area for interactive elements
 - Each subview in its own file

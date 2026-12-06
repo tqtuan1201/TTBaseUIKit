@@ -66,7 +66,7 @@ Refactor selected SwiftUI code to use TTBaseSUI* components instead of native Sw
 2. Replace all native components with TTBaseSUI* equivalents
 3. Replace raw modifiers with TTBaseUIKit View extension helpers
 4. Replace hardcoded values with config tokens
-5. **Verify iOS 14+ compliance** — ensure no iOS 15+/16+/17+ APIs are used (e.g., `.foregroundStyle()`, `.task{}`, `#Preview`, `NavigationStack`, `.clipShape(.rect())`, `@Observable`)
+5. **Verify iOS 15+ compliance** — ensure no iOS 16+/17+ APIs are used without `@available` (e.g., `#Preview`, `NavigationStack`, `.clipShape(.rect())`, `@Observable`)
 6. Verify the modifier chain order: content → `.pAll()` → `.bg()` → `.corner()` → `.baseShadow()`
 
 ## Plan Output (MANDATORY)

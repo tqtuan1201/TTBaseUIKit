@@ -21,7 +21,7 @@ Refactor the selected SwiftUI view for cleaner structure and TTBaseSUI complianc
    - `VStack`/`HStack`/`ZStack` → `TTBaseSUIVStack`/`TTBaseSUIHStack`/`TTBaseSUIZStack`
    - `.padding()` → `.pAll()`, `.background()` → `.bg()`, `.shadow()` → `.baseShadow()`
 7. **Replace hardcoded values** → `XView`/`XSize`/`XFont` tokens
-8. **Verify iOS 14+ compliance**: No `.task{}`, `NavigationStack`, `@Observable`, `#Preview`
+8. **Verify iOS 15+ compliance**: No `NavigationStack`, `@Observable`, `#Preview` (iOS 16+/17+) without `@available`
 
 ## Output
 Refactored code + list of extracted views + clean code score (X/10)

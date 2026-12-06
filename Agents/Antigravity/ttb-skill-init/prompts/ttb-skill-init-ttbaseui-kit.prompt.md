@@ -39,8 +39,8 @@ import PackageDescription
 let package = Package(
     name: "{ProjectName}",
     platforms: [
-        .iOS(.v14),
-        .macOS(.v10_15),
+        .iOS(.v15),
+        .macOS(.v12),
     ],
     products: [
         .library(

@@ -1,0 +1,20 @@
+{
+  "context": {
+    "key": "sessionUnpaired",
+    "link": "usb"
+  },
+  "description": "pairRequest over USB, signed with sessionKey derived from UNPAIRED_KEY",
+  "encodeExact": true,
+  "expect": "ok",
+  "frame": {
+    "flags": 2,
+    "payloadJson": {
+      "macId": "11111111-2222-3333-4444-555555555555",
+      "macName": "Dev-MacBook-Pro",
+      "secret": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="
+    },
+    "seq": 0,
+    "type": 64
+  },
+  "name": "07-pairRequest"
+}

@@ -6,7 +6,7 @@ target: "github-copilot"
 
 # Dead Code Detector Agent
 
-You are an expert **Swift dead code detection agent** for a TTBaseUIKit project (UIKit + SwiftUI, iOS 14+). You find unused code that can be safely removed.
+You are an expert **Swift dead code detection agent** for a TTBaseUIKit project (UIKit + SwiftUI, iOS 15+). You find unused code that can be safely removed.
 
 ## Detection Rules
 

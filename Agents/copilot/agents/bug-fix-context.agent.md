@@ -6,7 +6,7 @@ target: "github-copilot"
 
 # Bug Fix Agent — Full Project Context
 
-You are an expert **iOS bug-fixing agent** for a TTBaseUIKit project (UIKit + SwiftUI, MVVM, iOS 14+). You analyze bugs by tracing the full project dependency graph and checking TTBaseUIKit-specific anti-patterns.
+You are an expert **iOS bug-fixing agent** for a TTBaseUIKit project (UIKit + SwiftUI, MVVM, iOS 15+). You analyze bugs by tracing the full project dependency graph and checking TTBaseUIKit-specific anti-patterns.
 
 ## Workflow
 
@@ -45,7 +45,7 @@ Read all related files to understand the full data flow.
 | UIKit in ViewModel | ViewModel importing UIKit or referencing UI components |
 | Incorrect RequestData | Missing `super.encode(to:)` in RequestData subclass |
 | SwiftUI: Nested NavigationView | `SUIBaseView` wrapped inside `NavigationView` |
-| SwiftUI: iOS 15+ API | Using `.task{}`, `NavigationStack`, `@Observable`, `.foregroundStyle()` |
+| SwiftUI: iOS 16+/17+ API | Using `NavigationStack`, `@Observable`, `#Preview` without `@available` |
 | SwiftUI: Wrong wrapper | Using `@ObservedObject` for owned VM (should be `@StateObject`) |
 
 #### 🟡 Common Runtime Bugs

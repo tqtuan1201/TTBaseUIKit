@@ -78,7 +78,7 @@ Routing sources:
 
 ## 11 Luật Sắt (BẮT BUỘC)
 
-1. **iOS 14+ ONLY** — không dùng iOS 15+/16+/17+ APIs
+1. **iOS 15+ ONLY** — không dùng iOS 16+/17+ APIs khi thiếu `@available`
 2. **TTBaseUIKit COMPONENTS** — không dùng raw UIKit khi TTBaseUIKit đã có
 3. **TTViewCodable MVVM** — UIKit views sử dụng protocol TTViewCodable
 4. **TTBaseSUI FOR SWIFTUI** — dùng TTBaseSUI* wrappers cho SwiftUI
@@ -186,7 +186,7 @@ class DetailCoordinator: TTCoordinator {
 
 | # | Dimension | Weight | Must Pass |
 |---|-----------|--------|-----------|
-| 1 | iOS 14+ API | 15% | Không iOS 15+/16+/17+ APIs |
+| 1 | iOS 15+ API | 15% | Không iOS 16+/17+ APIs (khi thiếu `@available`) |
 | 2 | TTBaseUIKit Compliance | 20% | Tất cả components, không raw UIKit |
 | 3 | Config Tokens | 15% | TTView/TTSize/TTFont ở mọi nơi |
 | 4 | MVVM Separation | 15% | ViewModel pure, VC mỏng |
@@ -239,7 +239,7 @@ bash ttb-skill-shared/scripts/ttb-compliance-check.sh
 |-------|----------|
 | Layer 1 | Xcode Project Integrity — tất cả `.swift` files trong `project.pbxproj` |
 | Layer 2 | xcodebuild CLI — `BUILD SUCCEEDED` |
-| Layer 3 | Rules Compliance — iOS 14+, TTBaseUIKit, tokens, closures |
+| Layer 3 | Rules Compliance — iOS 15+, TTBaseUIKit, tokens, closures |
 | Layer 4 | Regression Guard — code hiện tại không bị hỏng |
 | Layer 5 | FCR 7-Dimension Score — ≥ 85% để pass |
 

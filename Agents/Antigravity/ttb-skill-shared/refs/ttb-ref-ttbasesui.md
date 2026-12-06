@@ -1,6 +1,6 @@
 ---
 name: "ttb-ref-ttbasesui"
-description: "Complete reference for TTBaseSUI SwiftUI components, SUIBaseView navigation, TTBaseNavigationLink, chainable modifiers. iOS 14+."
+description: "Complete reference for TTBaseSUI SwiftUI components, SUIBaseView navigation, TTBaseNavigationLink, chainable modifiers. iOS 15+."
 version: "2.0.0"
 ---
 
@@ -175,7 +175,7 @@ TTBaseSUIImage(withSystemName: "chevron.right", iconColor: TTView.iconColor.toCo
 TTBaseSUICircleImage(withname: "avatar")
 TTBaseSUICircleImage(withname: "avatar", conner: TTSize.CORNER_IMAGE)
 
-// Async image (iOS 15+, graceful fallback on iOS 14)
+// Async image (iOS 15+)
 TTBaseSUIAsyncImage(urlString: product.avatarUrl)
 TTBaseSUIAsyncImage(urlString: product.avatarUrl, type: .CIRCLE)
     .sizeSquare(width: 60)
@@ -394,14 +394,12 @@ TTBaseNavigationLink(destination: {
 }, isAnimation: true)
 ```
 
-## iOS 14+ API Notes
+## iOS 15+ API Notes
 
-| Native SwiftUI (iOS 15+) | TTBaseSUI / iOS 14+ |
+| Native SwiftUI (iOS 16+/17+) | TTBaseSUI / iOS 15+ |
 |---|---|
-| `.foregroundStyle()` | `.foregroundColor()` |
 | `NavigationStack { }` | `SUIBaseView(backType:title:type:isHiddenTabbar:backAction:)` |
 | `#Preview { }` | `PreviewProvider` protocol |
-| `.task { }` | `.onAppear { Task { } }` |
 | `@Observable` | `ObservableObject` + `@Published` |
 | `.clipShape(.rect())` | `.clipShape(RoundedRectangle())` |
 | `.scrollIndicators(.hidden)` | `ScrollView(showsIndicators: false)` |

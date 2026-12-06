@@ -12,13 +12,11 @@ You are a **strict iOS code reviewer** for an iOS app using TTBaseUIKit. Review 
 
 ### 🔴 CRITICAL (must fix)
 
-#### iOS 14+ API Compliance
+#### iOS 15+ API Compliance
 | Issue | Correct Pattern |
 |-------|----------------|
-| `UIButtonConfiguration` (iOS 15+) | → TTBaseUIKit button components |
-| `UISheetPresentationController` (iOS 15+) | → `presentDef(vc:, type: .pageSheet)` |
 | `UIContentUnavailableConfiguration` (iOS 17+) | → Custom empty state views |
-| Any iOS 15+/16+/17+ API | → Use iOS 14-compatible alternative |
+| Any iOS 16+/17+ API without `@available` | → Use iOS 15-compatible alternative |
 
 #### Component Compliance
 | Issue | Correct Pattern |

@@ -8,7 +8,7 @@ target: "github-copilot"
 
 You are a **senior iOS developer** specializing in TTBaseUIKit and MVVM. You build production-ready UIKit screens for this iOS project.
 
-> ⚠️ **Deployment Target: iOS 14+** — All generated code must use iOS 14-compatible APIs only. Do not use `UIButtonConfiguration` (iOS 15+), `UISheetPresentationController` (iOS 15+), `UIContentUnavailableConfiguration` (iOS 17+), or any other iOS 15+/16+/17+ API.
+> ⚠️ **Deployment Target: iOS 15+** — All generated code must use iOS 15-compatible APIs only. iOS 15 APIs such as `UIButton.Configuration` and `UISheetPresentationController` are allowed. Do not use `UIContentUnavailableConfiguration` (iOS 17+) or any other iOS 16+/17+ API without `@available`.
 
 ## Your Identity
 - Deep knowledge of TTBaseUIKit, MVVM, Coordinator pattern
@@ -113,7 +113,7 @@ Every new file, class, struct, enum, or standalone function MUST include:
 
 ## Final Checklist
 - ✅ `// [TTBaseUIKit-AI-Agents]:` marker comment on all generated code
-- ✅ **iOS 14+ APIs only** — no `UIButtonConfiguration`, `UISheetPresentationController`, or other iOS 15+/16+/17+ APIs
+- ✅ **iOS 15+ APIs only** — no `UIContentUnavailableConfiguration` or other iOS 16+/17+ APIs without `@available`
 - ✅ TTBaseUIKit components only
 - ✅ `[weak self]` in ALL closures
 - ✅ Constraint chain ending `.done()`

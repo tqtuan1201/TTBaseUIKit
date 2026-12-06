@@ -1,5 +1,5 @@
 ---
-description: "Scaffold a native SwiftUI reusable view using standard SwiftUI primitives with TTBaseUIKit tokens. Fallback only when TTBaseSUI has no equivalent. Supports English and Vietnamese prompt intents. iOS 14+."
+description: "Scaffold a native SwiftUI reusable view using standard SwiftUI primitives with TTBaseUIKit tokens. Fallback only when TTBaseSUI has no equivalent. Supports English and Vietnamese prompt intents. iOS 15+."
 ---
 
 # ttb-skill-native-view - Native SwiftUI View Builder
@@ -124,7 +124,7 @@ struct {Name}InfoView: View {
 
 1. Use standard SwiftUI primitives only for the missing TTBaseSUI behavior.
 2. Use TTBaseUIKit tokens for colors, spacing, corner radius, and fonts.
-3. Use `foregroundColor`, not `foregroundStyle`.
+3. Use iOS 15+ APIs only (`.task`, `foregroundStyle` are fine); no iOS 16+/17+ APIs without `@available`.
 4. Use `clipShape(RoundedRectangle(cornerRadius:))`, not `.clipShape(.rect())`.
 5. Use `PreviewProvider`, not `#Preview`.
 6. Use `Button` for tappable controls; do not substitute `onTapGesture` for buttons.

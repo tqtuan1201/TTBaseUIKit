@@ -1,0 +1,31 @@
+{
+  "context": {
+    "key": "none",
+    "link": "usb"
+  },
+  "description": "two console records, UTF-8 message",
+  "encodeExact": true,
+  "expect": "ok",
+  "frame": {
+    "flags": 0,
+    "payloadJson": [
+      {
+        "category": "net",
+        "level": "info",
+        "message": "Đăng nhập thành công",
+        "subsystem": "vn.example.app",
+        "ts": 1796196754413
+      },
+      {
+        "file": "LoginVM.swift",
+        "level": "error",
+        "line": 88,
+        "message": "timeout / retry",
+        "ts": 1796196754414
+      }
+    ],
+    "seq": 300,
+    "type": 16
+  },
+  "name": "12-consoleLog-batch"
+}

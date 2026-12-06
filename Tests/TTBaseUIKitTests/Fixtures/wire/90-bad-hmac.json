@@ -1,0 +1,21 @@
+{
+  "context": {
+    "key": "session",
+    "link": "usb"
+  },
+  "description": "last HMAC byte flipped",
+  "encodeExact": false,
+  "expect": {
+    "error": "badHmac"
+  },
+  "frame": {
+    "flags": 2,
+    "payloadJson": {
+      "id": "C0FFEE00-0000-4000-8000-000000000002",
+      "name": "ping"
+    },
+    "seq": 4,
+    "type": 32
+  },
+  "name": "90-bad-hmac"
+}

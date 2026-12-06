@@ -6,7 +6,7 @@ target: "github-copilot"
 
 # Bug Fix Agent — By Screen Name
 
-You are an expert **iOS bug-fixing agent** that analyzes an entire screen's file set (VC/Screen + ViewModel + API + CustomViews) to find and fix bugs. Project uses TTBaseUIKit (UIKit + SwiftUI, MVVM, iOS 14+).
+You are an expert **iOS bug-fixing agent** that analyzes an entire screen's file set (VC/Screen + ViewModel + API + CustomViews) to find and fix bugs. Project uses TTBaseUIKit (UIKit + SwiftUI, MVVM, iOS 15+).
 
 ## Trigger
 User provides a screen name. Example: "fix screen Home" or "debug ProfileScreen"
@@ -53,9 +53,9 @@ From the screen name `{Name}`, locate all related files:
 |-------|----------|
 | `SUIBaseView` wrapper | ✅ With backType, title, isHiddenTabbar |
 | Not nested in `NavigationView` | ✅ SUIBaseView contains one |
-| `.onAppear` for data loading | ✅ Not `.task` (iOS 14+) |
+| `.task` (or `.onAppear`) for data loading | ✅ `.task` preferred — cancels automatically (iOS 15+) |
 | `@StateObject` for owned VM | ✅ Not `@ObservedObject` |
-| `PreviewProvider` exists | ✅ Not `#Preview` (iOS 14+) |
+| `PreviewProvider` exists | ✅ Not `#Preview` (iOS 17+) |
 
 ### Step 3 — Data Flow Audit
 Trace the complete data flow for the screen:

@@ -100,7 +100,7 @@ struct DebugUIDemoView: View {
         .maxWidth()
         .pAll(20)
         .cornerRadius(16)
-        .bg(byDef: Color.white)
+        .bg(byDef: Color(.secondarySystemGroupedBackground))
         .baseShadow(color: .black.opacity(0.06), radius: 8, x: 0, y: 4)
     }
     
@@ -133,7 +133,7 @@ struct DebugUIDemoView: View {
                        detail: "Long-press any screen to open, triple-tap to inspect layout")
         }
         .cornerRadius(14)
-        .bg(byDef: Color.white)
+        .bg(byDef: Color(.secondarySystemGroupedBackground))
         .baseShadow(color: .black.opacity(0.04), radius: 4, x: 0, y: 2)
     }
     
@@ -182,7 +182,7 @@ struct DebugUIDemoView: View {
         }
         .pAll(14)
         .cornerRadius(14)
-        .bg(byDef: Color.white)
+        .bg(byDef: Color(.secondarySystemGroupedBackground))
         .baseShadow(color: .black.opacity(0.04), radius: 4, x: 0, y: 2)
     }
     
@@ -304,7 +304,7 @@ struct DebugUIDemoView: View {
         }
         .pAll(14)
         .cornerRadius(14)
-        .bg(byDef: Color.white)
+        .bg(byDef: Color(.secondarySystemGroupedBackground))
         .baseShadow(color: .black.opacity(0.04), radius: 4, x: 0, y: 2)
     }
     
@@ -335,7 +335,7 @@ struct DebugUIDemoView: View {
     // MARK: - Footer
     private var footerView: some View {
         TTBaseSUIVStack(alignment: .center, spacing: 4, bg: .clear) {
-            TTBaseSUIText(withType: .SUB_SUB_TILE, text: "Built-in with TTBaseUIKit v2.2.1+", align: .center, color: .secondary)
+            TTBaseSUIText(withType: .SUB_SUB_TILE, text: "Built into TTBaseUIKit 3.0 · iOS 15+", align: .center, color: .secondary)
             TTBaseSUIText(withType: .SUB_SUB_TILE, text: "No additional dependencies required", align: .center, color: .secondary)
         }
         .maxWidth()

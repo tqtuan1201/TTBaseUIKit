@@ -22,7 +22,7 @@ extension UIViewController {
     
     func showNoticeView(title:String = "Notice", body:String, style:TTBaseNotificationViewConfig.NOTIFICATION_TYPE = .SUCCESS, time:Double = 3.0) {
         DispatchQueue.main.async {
-            guard let window = UIApplication.shared.keyWindow else { return }
+            guard let window = UIApplication.getKeyWindow() else { return }
             let noti:TTBaseNotificationViewConfig = TTBaseNotificationViewConfig(with: window)
             noti.setText(with: title, subTitle: body)
             noti.durationType = .TIME(seconds: time)
