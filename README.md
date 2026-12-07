@@ -421,7 +421,7 @@ The [`TTBaseUIKitExample`](https://github.com/tqtuan1201/TTBaseUIKit/tree/master
 |-----|-------------|------|
 | 📋 **Menu** | Framework overview, theme config, base components showcase | UIKit |
 | ✨ **Demos** | 7 real-world demos — Recipe Book, Product Catalog, User Directory, Social Feed, Quotes Wall, Todo Manager, Photo Gallery | SwiftUI + API |
-| 🔗 **DebugBridge** | TTBDebugPlus macOS companion — real-time logs, network inspector, remote screenshots | v2.3.0+ |
+| 🔗 **DebugBridge** | DebugKit 2.0 (TTBDebugPlus) macOS companion — real-time logs, network inspector, remote screenshots | v3.0.0+ |
 | 🔍 **UI Debug** | Built-in TTBaseDebugKit — layout inspector, API logger, screen capture | v2.2.1+ |
 | 👤 **Contact** | Author info and portfolio links | UIKit |
 

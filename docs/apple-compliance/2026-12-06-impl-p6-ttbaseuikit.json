@@ -1,0 +1,225 @@
+{
+  "project": "/Volumes/DataStore/S.JOB/J.PROJECT/P.BUILD_LIB/TTBaseUIKit",
+  "stage": "impl",
+  "commit": "ff4194e",
+  "platforms": [
+    "ios"
+  ],
+  "distribution": [
+    "app-store"
+  ],
+  "catalog_edition": "2026-10-16",
+  "catalog_verified_at": "2026-11-22",
+  "date": "2026-12-06",
+  "capabilities": {
+    "sign_in_with_apple": false,
+    "third_party_login": false,
+    "account_creation": false,
+    "account_deletion": false,
+    "iap": false,
+    "subscriptions": false,
+    "restore_purchases": false,
+    "digital_goods_external_payment": false,
+    "ugc": true,
+    "ai_services": false,
+    "tracking_ads": false,
+    "att": false,
+    "health": false,
+    "location": false,
+    "location_always": false,
+    "push": false,
+    "vpn": false,
+    "web_wrapper": false,
+    "macos_mas": false,
+    "macos_developer_id": false,
+    "login_item": false,
+    "privileged_helper": true,
+    "self_updater": false,
+    "license_key_unlock": false,
+    "account_login": true,
+    "kids_category": null,
+    "regulated_domain": null
+  },
+  "findings": [
+    {
+      "n": 1,
+      "fingerprint": "43ec8b46829c",
+      "state": "NEEDS-REVIEW",
+      "class": "MUST",
+      "id": "5.1.1(iv)",
+      "key": "permission-fallback",
+      "title": "Respect a denied permission; offer an alternative",
+      "evidence": [],
+      "detail": "Apps must not trick or force users into consenting, and must offer an alternative when a permission is declined (e.g. manual address entry when location is denied).",
+      "confidence": "MEDIUM",
+      "ask": "If the user denies each permission, can they still use the rest of the app (no dead end, no forced re-prompt loop)?"
+    },
+    {
+      "n": 2,
+      "fingerprint": "c65e940c6dd3",
+      "state": "NEEDS-REVIEW",
+      "class": "MUST",
+      "id": "5.6.1",
+      "key": "review-prompt",
+      "title": "Use the system review prompt, not a custom one",
+      "evidence": [],
+      "detail": "Use the provided API (RequestReviewAction / SKStoreReviewController) to prompt for reviews; custom review prompts are disallowed.",
+      "confidence": "MEDIUM",
+      "ask": "Does the app show its own 'Rate us' dialog instead of the system prompt?"
+    },
+    {
+      "n": 3,
+      "fingerprint": "34e2c231a2df",
+      "state": "NEEDS-REVIEW",
+      "class": "MUST",
+      "id": "1.2",
+      "key": "ugc-moderation",
+      "title": "User-generated content: filter, report, block, contact",
+      "evidence": [
+        "TTBaseUIKitExample/TTBaseUIKitExample/Features/DebugBridge/DebugBridgeDemoView.swift:138",
+        "TTBaseUIKitExample/TTBaseUIKitExample/Features/DebugBridge/DebugBridgeDemoView.swift:190"
+      ],
+      "detail": "1.2 (2026-10-16): apps that let users create, generate, upload, share or otherwise contribute content \u2014 including social media, UGC platforms and AI content creation apps \u2014 must filter objectionable material, let users report content and block abusive users with timely responses, and publish contact information. Named risks include IP infringement, nonconsensual intimate imagery and bullying. Random/anonymous chat is covered; the developer must remove violating content, and failing to remediate after notice may breach the Developer Code of Conduct.",
+      "confidence": "MEDIUM",
+      "ask": "Can users create or generate content (including with AI), upload it, or see content other users posted? Is there report, block, filtering and a published contact?"
+    },
+    {
+      "n": 4,
+      "fingerprint": "75d29c8e0d5c",
+      "state": "NEEDS-REVIEW",
+      "class": "MUST",
+      "id": "2.5.14",
+      "key": "recording-indicator",
+      "title": "Consent and visible indicator when recording",
+      "evidence": [],
+      "detail": "Apps must request explicit consent and show a clear visual/audible indication when recording, logging or otherwise making a record of user activity (camera, mic, screen, input).",
+      "confidence": "MEDIUM",
+      "ask": "Does the app record camera, microphone, screen or input activity, and is there a visible indicator while it does?"
+    },
+    {
+      "n": 5,
+      "fingerprint": "4f6e0d7e4e66",
+      "state": "NEEDS-REVIEW",
+      "class": "MUST",
+      "id": "4.2.3",
+      "key": "standalone",
+      "title": "Works on its own; disclose large first-launch downloads",
+      "evidence": [],
+      "detail": "The app must work without another app installed; if it downloads additional resources on first launch, disclose the size and ask first.",
+      "confidence": "MEDIUM",
+      "ask": "Does the app need another app, or download large resources on first launch without asking?"
+    },
+    {
+      "n": 6,
+      "fingerprint": "33bdf026792a",
+      "state": "NEEDS-REVIEW",
+      "class": "MUST",
+      "id": "2.5.6",
+      "key": "webkit",
+      "title": "Web browsing uses WebKit",
+      "evidence": [],
+      "detail": "Apps that browse the web must use WebKit unless granted an alternative-engine entitlement (EU/Japan).",
+      "confidence": "MEDIUM",
+      "ask": "Does the app embed a non-WebKit browser engine?"
+    },
+    {
+      "n": 7,
+      "fingerprint": "3b9940129867",
+      "state": "NEEDS-REVIEW",
+      "class": "MUST",
+      "id": "2.4.4",
+      "key": "no-restart",
+      "title": "No forced restarts or unrelated system-setting changes",
+      "evidence": [],
+      "detail": "Apps should never suggest or require a device restart or changes to unrelated system settings.",
+      "confidence": "MEDIUM",
+      "ask": "Does onboarding ask users to restart or change unrelated system settings?"
+    },
+    {
+      "n": 8,
+      "fingerprint": "53704bbe218b",
+      "state": "NEEDS-REVIEW",
+      "class": "SHOULD",
+      "id": "2.4.1",
+      "key": "ipad",
+      "title": "iPhone apps should run on iPad",
+      "evidence": [],
+      "detail": "iPhone apps should run on iPad whenever possible; reviewers test on iPad.",
+      "confidence": "MEDIUM",
+      "ask": "Is the app usable (not broken) when run on iPad?"
+    },
+    {
+      "n": 9,
+      "fingerprint": "683b7a85386f",
+      "state": "NEEDS-REVIEW",
+      "class": "MUST",
+      "id": "2.5.13",
+      "key": "face-auth",
+      "title": "Face authentication via LocalAuthentication",
+      "evidence": [],
+      "detail": "Facial recognition for account authentication must use LocalAuthentication (not ARKit/custom), with an alternative for under-13 users.",
+      "confidence": "MEDIUM",
+      "ask": "Is any custom face-recognition login implemented?"
+    },
+    {
+      "n": 10,
+      "fingerprint": "c98b54deba0c",
+      "state": "ADVISORY",
+      "class": "SHOULD",
+      "id": "EXPORT",
+      "key": "export-compliance",
+      "title": "Export compliance declared in Info.plist",
+      "evidence": [
+        ".#ITSAppUsesNonExemptEncryption missing"
+      ],
+      "detail": "ITSAppUsesNonExemptEncryption not declared",
+      "confidence": "HIGH",
+      "ask": null
+    },
+    {
+      "n": 11,
+      "fingerprint": "a9bd63476659",
+      "state": "DECIDED(not-applicable)",
+      "class": "RISK",
+      "id": "ATS",
+      "key": "ats-arbitrary",
+      "title": "App Transport Security disabled globally",
+      "evidence": [
+        "Sources/TTBaseUIKit/Info.plist#NSAllowsArbitraryLoads=true"
+      ],
+      "detail": "NSAppTransportSecurity.NSAllowsArbitraryLoads is true",
+      "confidence": "HIGH",
+      "ask": null
+    },
+    {
+      "n": 12,
+      "fingerprint": "c35213b397dc",
+      "state": "NEEDS-REVIEW",
+      "class": "MUST",
+      "id": "1.6",
+      "key": "data-security",
+      "title": "Appropriate security for user data",
+      "evidence": [],
+      "detail": "Implement appropriate security for user data (keychain for secrets, TLS, data protection). See ttb-ref-security-appstore.md.",
+      "confidence": "MEDIUM",
+      "ask": "Are credentials/tokens in the Keychain, and all traffic over TLS?"
+    },
+    {
+      "n": 13,
+      "fingerprint": "5e6bd83199f8",
+      "state": "NEEDS-REVIEW",
+      "class": "RISK",
+      "id": "profile",
+      "key": "PROFILE-QUESTIONS",
+      "title": "Capabilities the code cannot show",
+      "evidence": [],
+      "detail": "1 capability question(s)",
+      "confidence": "MEDIUM",
+      "ask": "Answer in .apple-compliance.json `capabilities` (true/false); until then the rules they gate stay unchecked: extensions: Ships app extensions (keyboard, Safari, widgets, share, \u2026)? (decides extensions)"
+    }
+  ],
+  "not_checked": [
+    "URLS-REACHABLE \u2014 only runs with --check-urls",
+    "assumed distribution ['app-store'] (no profile distribution declared, default: app-store for iOS, mac-app-store for macOS)"
+  ]
+}

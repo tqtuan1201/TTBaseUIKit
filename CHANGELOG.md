@@ -70,6 +70,12 @@ changes. See [MIGRATION-3.0.md](MIGRATION-3.0.md) for the step-by-step guide.
 - `QRScannerView` and `TTBaseDebugKit` moved to `Support/DebugBridge/UI/`. Their public
   names did not change.
 
+### Tested
+
+- iPhone 7 Plus on iOS 15.8.8 (the lowest supported iOS), connected over USB to DebugKit
+  2.0.0 (build 15) on macOS: the Example app installs, runs and streams to the Mac.
+- iOS Simulator on iOS 18.0: the SDK test suite.
+
 ### Tooling
 
 - `scripts/check-release-symbols.sh` builds the Example app in Release and checks that no
